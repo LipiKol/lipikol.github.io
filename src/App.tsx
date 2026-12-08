@@ -72,8 +72,12 @@ function formatBilingualError(code: string | undefined, fallbackMsg: string): st
 export default function App() {
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("bangla-ocr-theme");
-      if (saved === "dark" || saved === "light") return saved;
+      try {
+        const saved = localStorage.getItem("bangla-ocr-theme");
+        if (saved === "dark" || saved === "light") return saved;
+      } catch {
+        // Ignore storage restrictions
+      }
       if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) return "dark";
     }
     return "light";
@@ -81,6 +85,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<StudioTab>("pdf-ocr");
   const [keyConfigured, setKeyConfigured] = useState<boolean | null>(null);
+  const [isStaticHost, setIsStaticHost] = useState(false);
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [pdfMeta, setPdfMeta] = useState<PdfDocumentMeta | null>(null);
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
@@ -114,13 +119,24 @@ export default function App() {
     } else {
       root.classList.remove("dark");
     }
-    localStorage.setItem("bangla-ocr-theme", theme);
+    try {
+      localStorage.setItem("bangla-ocr-theme", theme);
+    } catch {
+      // Ignore storage restrictions
+    }
   }, [theme]);
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((res) => res.json())
-      .then((data: { keyConfigured?: boolean }) => {
+    fetch("./api/health")
+      .then(async (res) => {
+        const ct = res.headers.get("content-type") || "";
+        if (!res.ok || !ct.includes("application/json")) {
+          setIsStaticHost(true);
+          setKeyConfigured(null);
+          return;
+        }
+        const data = (await res.json()) as { keyConfigured?: boolean };
+        setIsStaticHost(false);
         setKeyConfigured(Boolean(data.keyConfigured));
       })
       .catch(() => {
@@ -247,7 +263,7 @@ export default function App() {
               prev.map((b) => (b.id === batch.id ? { ...b, status: "processing" } : b))
             );
 
-            const res = await fetch("/api/ocr-batch", {
+            const res = await fetch("./api/ocr-batch", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -260,6 +276,16 @@ export default function App() {
                 })),
               }),
             });
+
+            const ct = res.headers.get("content-type") || "";
+            if (!ct.includes("application/json")) {
+              throw Object.assign(
+                new Error(
+                  "এই স্ট্যাটিক হোস্টিংয়ে (GitHub Pages) AI Vision OCR সার্ভার চালু নেই। ডিজিটাল/বিজয় PDF-এর জন্য Fast Text + Bijoy মোড বা Unicode ↔ Bijoy কনভার্টার ব্যবহার করুন।"
+                ),
+                { code: "STATIC_HOST", retryable: false, fatalStop: true }
+              );
+            }
 
             const data = (await res.json()) as {
               error?: string;
@@ -324,7 +350,7 @@ export default function App() {
           prev.map((b) => (b.id === batch.id ? { ...b, status: "processing" } : b))
         );
 
-        const res = await fetch("/api/ocr-batch", {
+        const res = await fetch("./api/ocr-batch", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -339,6 +365,16 @@ export default function App() {
             })),
           }),
         });
+
+        const ct = res.headers.get("content-type") || "";
+        if (!ct.includes("application/json")) {
+          throw Object.assign(
+            new Error(
+              "এই স্ট্যাটিক হোস্টিংয়ে (GitHub Pages) AI Vision OCR সার্ভার চালু নেই। ডিজিটাল/বিজয় PDF-এর জন্য Fast Text + Bijoy মোড বা Unicode ↔ Bijoy কনভার্টার ব্যবহার করুন।"
+            ),
+            { code: "STATIC_HOST", retryable: false, fatalStop: true }
+          );
+        }
 
         const data = (await res.json()) as {
           error?: string;
@@ -565,6 +601,26 @@ export default function App() {
                 e.target.value = "";
               }}
             />
+
+            {isStaticHost && processingMode !== "fast_text" && (
+              <div
+                role="status"
+                className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-teal-700 dark:text-teal-400"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="font-semibold">
+                    Static Hosting Mode · স্ট্যাটিক ওয়েব মোড
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                    Digital &amp; Bijoy PDF extraction (<span className="font-semibold">Fast Text + Bijoy</span>) and the <span className="font-semibold">Unicode ↔ Bijoy Converter</span> run directly in your browser. AI Vision OCR for scanned images requires running the backend server.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {keyConfigured === false && processingMode !== "fast_text" && (
               <div

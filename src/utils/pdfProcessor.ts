@@ -1,10 +1,21 @@
-import * as pdfjsLib from "pdfjs-dist";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { convertBijoyToUnicode, detectTextEncodingKind } from "./bijoyToUnicode";
 import type { PdfDocumentMeta } from "../types/studio";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+let pdfJsPromise: Promise<typeof import("pdfjs-dist")> | null = null;
+
+async function getPdfJs(): Promise<typeof import("pdfjs-dist")> {
+  if (!pdfJsPromise) {
+    pdfJsPromise = Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+    ]).then(([pdfjsLib, workerMod]) => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
+      return pdfjsLib;
+    });
+  }
+  return pdfJsPromise;
+}
 
 export interface LoadedPdf {
   doc: PDFDocumentProxy;
@@ -31,6 +42,7 @@ export function formatBytes(bytes: number): string {
 }
 
 export async function loadPdfDocument(file: File): Promise<LoadedPdf> {
+  const pdfjsLib = await getPdfJs();
   const arrayBuffer = await file.arrayBuffer();
   const loadingTask = pdfjsLib.getDocument({
     data: new Uint8Array(arrayBuffer),
