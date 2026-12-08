@@ -31,9 +31,8 @@ import {
 type ConversionDirection = "unicode-to-bijoy" | "bijoy-to-unicode";
 
 const SAMPLE_UNICODE = `আমার সোনার বাংলা, আমি তোমায় ভালোবাসি।
-চিরদিন তোমার আকাশ, তোমার বাতাস, আমার প্রাণে বাজায় বাঁশি।
-
-যুক্তাক্ষর ও বানান যাচাই: ক্ষমা, জ্ঞান, তত্ত্ব, শ্রম, ধর্ম, সূর্য, বৈচিত্র্য, সর্বোচ্চ, কার্যালয়, লক্ষ্মী, র‍্যাব, স্বাধীনতা। ২০২৬ সাল।`;
+যুক্তাক্ষর যাচাই: সেকেন্ড, ব্যাকগ্রাউন্ড, মুভমেন্ট, চাইল্ড, গ্রাফিক্স, মণ্ডলী, স্ক্রিন, চিত্রাঙ্কন, লক্ষ্মী, বৈচিত্র্য, সর্বোচ্চ।
+ইংরেজি ও বুলেট: • blur, slow zoom-in, slow pan (A-Z, a-z) — 1080p ২০২৬।`;
 
 const SAMPLE_BIJOY = convertUnicodeToBijoy(SAMPLE_UNICODE);
 
@@ -54,6 +53,7 @@ const QUICK_INSERT_CHARS = [
 export function UnicodeBijoyConverter() {
   const [direction, setDirection] = useState<ConversionDirection>("unicode-to-bijoy");
   const [inputText, setInputText] = useState("");
+  const [preserveEnglish, setPreserveEnglish] = useState(true);
   const [docxFont, setDocxFont] = useState<DocxFontOption>("Kalpurush");
   const [previewSize, setPreviewSize] = useState<15 | 18 | 22>(15);
   const [copied, setCopied] = useState(false);
@@ -66,8 +66,8 @@ export function UnicodeBijoyConverter() {
     if (!inputText) return "";
     return direction === "unicode-to-bijoy"
       ? convertUnicodeToBijoy(inputText)
-      : convertBijoyToUnicode(inputText);
-  }, [inputText, direction]);
+      : convertBijoyToUnicode(inputText, { preserveEnglish });
+  }, [inputText, direction, preserveEnglish]);
 
   const inputStats = useMemo(() => computeTextStats(inputText), [inputText]);
   const outputStats = useMemo(() => computeTextStats(outputText), [outputText]);
@@ -227,28 +227,40 @@ export function UnicodeBijoyConverter() {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             {!isUnicodeToBijoy && (
-              <div className="flex items-center gap-1.5">
-                <label
-                  htmlFor="converter-docx-font"
-                  className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap"
-                >
-                  DOCX Font:
+              <>
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={preserveEnglish}
+                    onChange={(e) => setPreserveEnglish(e.target.checked)}
+                    className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                  />
+                  <span>Keep English Words</span>
                 </label>
-                <select
-                  id="converter-docx-font"
-                  value={docxFont}
-                  onChange={(e) => setDocxFont(e.target.value as DocxFontOption)}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                >
-                  <option value="Kalpurush">Kalpurush</option>
-                  <option value="Nikosh">Nikosh</option>
-                  <option value="SolaimanLipi">SolaimanLipi</option>
-                  <option value="Noto Sans Bengali">Noto Sans Bengali</option>
-                  <option value="Vrinda">Vrinda</option>
-                </select>
-              </div>
+
+                <div className="flex items-center gap-1.5">
+                  <label
+                    htmlFor="converter-docx-font"
+                    className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap"
+                  >
+                    DOCX Font:
+                  </label>
+                  <select
+                    id="converter-docx-font"
+                    value={docxFont}
+                    onChange={(e) => setDocxFont(e.target.value as DocxFontOption)}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  >
+                    <option value="Kalpurush">Kalpurush</option>
+                    <option value="Nikosh">Nikosh</option>
+                    <option value="SolaimanLipi">SolaimanLipi</option>
+                    <option value="Noto Sans Bengali">Noto Sans Bengali</option>
+                    <option value="Vrinda">Vrinda</option>
+                  </select>
+                </div>
+              </>
             )}
 
             <button
