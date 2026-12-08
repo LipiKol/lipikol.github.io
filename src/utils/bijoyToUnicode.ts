@@ -176,6 +176,7 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u00A4\u00AD", "ম্ল"], // ¤­
   ["\u00AF\u00F8", "স্ল"], // ¯ø
   ["\u00AF\u00AD", "স্ল"], // ¯­
+  ["M\u00AA\u00E6", "গ্রু"], // Mªæ
   ["M\u00AAy", "গ্রু"], // Mªy
   ["i\u00A8", "র\u200D্য"], // i¨ -> র‍্য
   ["\u00AA\u00A8", "্র্য"], // ª¨
@@ -381,7 +382,7 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u00A6", "্ব"], // ¦
   ["\u00A7", "্ম"], // §
   ["\u00A8", "্য"], // ¨
-  ["\u00A9", "র্"], // ©
+  ["\u00A9", "\uE002"], // © -> Reph sentinel (relocated cleanly in rearrangeBijoyToUnicode)
   ["\u00AA", "্র"], // ª
   ["\u00AB", "্র"], // «
   ["\u00AC", "্ল"], // ¬
@@ -421,7 +422,7 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u00CD", "ত্ম"], // Í
   ["\u00CE", "ত্র"], // Î
   ["\u00CF", "দ্দ"], // Ï
-  ["\u00D0", "-"], // Ð
+  ["\u00D0", "ণ্ড"], // Ð -> ণ্ড (SutonnyMJ.ttf verified)
   ["\u00D1", "-"], // Ñ
   ["\u00D2", "\u201C"], // Ò -> “
   ["\u00D3", "\u201D"], // Ó -> ”
@@ -470,85 +471,56 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u00FE", "হ্ম"], // þ -> হ্ম
 ];
 
+const REPH_TOKEN = "\uE002";
+
 function rearrangeBijoyToUnicode(str: string): string {
-  // First pass: trailing reph (© -> র্) moves BEFORE the preceding cluster
-  let i = 0;
-  while (i < str.length) {
-    if (
-      i < str.length - 1 &&
-      str[i] === "র" &&
-      isBanglaHalant(str[i + 1]) &&
-      !isBanglaHalant(str[i - 1] ?? "") &&
-      !(
-        i + 3 < str.length &&
-        isBanglaBanjonborno(str[i + 2]) &&
-        isBanglaHalant(str[i + 3])
-      )
-    ) {
-      let j = 1;
-      while (true) {
-        if (i - j - 1 < 0) break;
-        if (
-          isBanglaBanjonborno(str[i - j - 1]) &&
-          isBanglaHalant(str[i - j])
-        ) {
-          j += 2;
-        } else {
-          break;
+  // First pass: relocate every Bijoy Reph sentinel (\uE002 from ©) BEFORE the preceding consonant cluster
+  // (including any pre-kar that precedes that cluster, e.g. ‡e© -> \uE002‡e -> র্ + ব + ে)
+  let pos = 0;
+  while (pos < str.length) {
+    if (str[pos] === REPH_TOKEN) {
+      let j = 0;
+      if (pos - 1 >= 0 && isBanglaBanjonborno(str[pos - 1])) {
+        j = 1;
+        while (pos - j - 1 >= 0) {
+          if (
+            isBanglaHalant(str[pos - j - 1]) &&
+            pos - j - 2 >= 0 &&
+            isBanglaBanjonborno(str[pos - j - 2])
+          ) {
+            j += 2;
+          } else if (
+            (str[pos - j - 1] === "\u200D" || str[pos - j - 1] === "\u200C") &&
+            pos - j - 2 >= 0 &&
+            str[pos - j - 2] === "র"
+          ) {
+            j += 1;
+            break;
+          } else {
+            break;
+          }
+        }
+        // If a pre-kar sits right before that consonant cluster, include it so Step 2 reorders cleanly
+        if (pos - j - 1 >= 0 && isBanglaPreKar(str[pos - j - 1])) {
+          j += 1;
         }
       }
-      // If a pre-kar sits right before the cluster, step back one more so reph lands inside/before properly
-      if (i - j - 1 >= 0 && isBanglaKar(str[i - j])) {
-        // Wait until second pass handles kar + reph interaction cleanly
-      }
       str =
-        str.slice(0, i - j) +
-        str[i] +
-        str[i + 1] +
-        str.slice(i - j, i) +
-        str.slice(i + 2);
-      i += 2;
+        str.slice(0, pos - j) +
+        "র্" +
+        str.slice(pos - j, pos) +
+        str.slice(pos + 1);
+      pos += 2 - 1; // "র্" has length 2, REPH_TOKEN had length 1
       continue;
     }
-    i += 1;
+    pos += 1;
   }
 
   str = str.replace(/্্/g, "্");
 
-  // Second pass: reph with conjuncts, vowel/halant swaps, pre-kar -> post-kar, nukta
-  i = 0;
+  // Second pass: pre-kar -> post-kar Unicode placement, vowel/nukta ordering
+  let i = 0;
   while (i < str.length) {
-    if (
-      i < str.length - 1 &&
-      str[i] === "র" &&
-      isBanglaHalant(str[i + 1]) &&
-      !isBanglaHalant(str[i - 1] ?? "") &&
-      isBanglaHalant(str[i + 2] ?? "")
-    ) {
-      let j = 1;
-      while (true) {
-        if (i - j < 0) break;
-        if (
-          isBanglaBanjonborno(str[i - j]) &&
-          isBanglaHalant(str[i - j - 1] ?? "")
-        ) {
-          j += 2;
-        } else if (j === 1 && isBanglaKar(str[i - j])) {
-          j += 1;
-        } else {
-          break;
-        }
-      }
-      str =
-        str.slice(0, i - j) +
-        str[i] +
-        str[i + 1] +
-        str.slice(i - j, i) +
-        str.slice(i + 2);
-      i += 1;
-      continue;
-    }
-
     // Vowel/Nukta + halant + consonant -> halant + consonant + vowel/nukta
     if (
       i > 0 &&
@@ -564,23 +536,6 @@ function rearrangeBijoyToUnicode(str: string): string {
         str.slice(i + 2);
     }
 
-    // র + halant + kar -> kar + র + halant
-    if (
-      i > 0 &&
-      i < str.length - 1 &&
-      str[i] === "্" &&
-      str[i - 1] === "র" &&
-      str[i - 2] !== "্" &&
-      isBanglaKar(str[i + 1])
-    ) {
-      str =
-        str.slice(0, i - 1) +
-        str[i + 1] +
-        str[i - 1] +
-        str[i] +
-        str.slice(i + 2);
-    }
-
     // Move pre-kar (ি, ে, ৈ) after consonant cluster and combine ে+া=ো, ে+ৗ=ৌ
     if (
       i < str.length - 1 &&
@@ -593,6 +548,12 @@ function rearrangeBijoyToUnicode(str: string): string {
       while (i + j < str.length - 1 && isBanglaBanjonborno(str[i + j])) {
         if (i + j + 1 < str.length && isBanglaHalant(str[i + j + 1])) {
           j += 2;
+        } else if (
+          i + j + 2 < str.length &&
+          (str[i + j + 1] === "\u200D" || str[i + j + 1] === "\u200C") &&
+          isBanglaHalant(str[i + j + 2])
+        ) {
+          j += 3;
         } else {
           break;
         }
@@ -638,7 +599,7 @@ const KNOWN_BIJOY_WORDS = new Set([
   // Common uppercase-initial / short Bijoy words
   "A", "B", "D", "G", "I",
   "Av", "GK", "GB", "IB", "KB", "WU", "KU", "PU", "MU", "RU",
-  "Ges", "Ggb", "GLb", "GKU", "Ask", "esk", "grm", "Drm",
+  "Ges", "Ggb", "GLb", "GKU", "Ask", "esk", "grm", "Drm", "Drme", "Zrci",
 ]);
 
 const KNOWN_2_LETTER_ACRONYMS = new Set([
@@ -810,12 +771,12 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ষ্ক্র", "®Œ"],
   ["স্ক্র", "¯Œ"],
   ["ম্ভ্র", "¤£"],
-  ["ন্ত্ব", "š—¡"],
-  ["স্ত্ব", "¯—¡"],
+  ["ন্ত্ব", "šÍ¡"],
+  ["স্ত্ব", "¯Í¡"],
   ["জ্জ্ব", "¾¡"],
-  ["গ্রু", "Mªy"],
-  ["দ্রু", "`ª“"],
-  ["ভ্রু", "å“"],
+  ["গ্রু", "Mªæ"],
+  ["দ্রু", "`ªæ"],
+  ["ভ্রু", "åæ"],
   ["ঙ্ক", "¼"],
   ["ঙ্ক্ষ", "•¶"],
   ["ঙ্খ", "•L"],
@@ -838,7 +799,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ড্ড", "Ç"],
   ["ণ্ট", "È"],
   ["ণ্ঠ", "É"],
-  ["ণ্ড", "Ê"],
+  ["ণ্ড", "Ð"],
   ["ণ্ব", "Y^"],
   ["ত্ত", "Ë"],
   ["ত্ত্ব", "Ë¡"],
@@ -862,7 +823,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ন্ড", "Û"],
   ["ন্ত্র", "š¿"],
   ["ন্তু", "š‘"],
-  ["ন্ত", "š—"],
+  ["ন্ত", "šÍ"],
   ["ন্থ", "š’"],
   ["ন্দ্ব", "›Ø"],
   ["ন্দ", "›`"],
@@ -875,14 +836,14 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["প্ত", "ß"],
   ["প্ন", "cœ"],
   ["প্প", "à"],
-  ["প্ল", "c­"],
+  ["প্ল", "cø"],
   ["প্স", "á"],
   ["ফ্ল", "d¬"],
   ["ব্জ", "â"],
   ["ব্দ", "ã"],
   ["ব্ধ", "ä"],
   ["ব্ব", "eŸ"],
-  ["ব্ল", "e­"],
+  ["ব্ল", "eø"],
   ["ভ্র", "å"],
   ["ম্ন", "gœ"],
   ["ম্প", "¤ú"],
@@ -890,7 +851,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ম্ব", "¤^"],
   ["ম্ভ", "¤¢"],
   ["ম্ম", "¤§"],
-  ["ম্ল", "¤­"],
+  ["ম্ল", "¤ø"],
   ["ল্ক", "é"],
   ["ল্গ", "ê"],
   ["ল্ট", "ë"],
@@ -918,14 +879,14 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["স্খ", "ö"],
   ["স্ত্র", "¯¿"],
   ["স্তু", "¯‘"],
-  ["স্ত", "¯—"],
+  ["স্ত", "¯Í"],
   ["স্থ", "¯’"],
   ["স্ন", "mœ"],
   ["স্প", "¯ú"],
   ["স্ফ", "ù"],
   ["স্ব", "¯^"],
   ["স্ম", "¯§"],
-  ["স্ল", "¯­"],
+  ["স্ল", "¯ø"],
   ["হ্ণ", "nè"],
   ["হ্ন", "ý"],
   ["হ্ম", "þ"],
@@ -942,11 +903,11 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["গ্ধ", "»"],
   ["গ্ন", "Mœ"],
   ["গ্ম", "M¥"],
-  ["গ্ল", "M­"],
+  ["গ্ল", "Mø"],
 
   // Consonant + u/U special SutonnyMJ ligatures (must precede base consonant + ু)
   ["গু", "¸"],
-  ["রু", "i“"],
+  ["রু", "iæ"],
   ["রূ", "iƒ"],
   ["শু", "ï"],
   ["হু", "û"],
@@ -1078,15 +1039,13 @@ function rearrangeUnicodeToBijoy(input: string): string {
           break;
         }
       }
-      // Also handle র‍্য where র + ZWJ + ্ + য precedes pre-kar
+      // Handle র‍্য where র + ZWJ/ZWNJ + ্ + য precedes pre-kar (str[i - j] sits at ZWJ/ZWNJ)
       if (
-        i - j - 2 >= 0 &&
-        isBanglaHalant(str[i - j - 1]) &&
-        (str[i - j - 2] === "\u200D" || str[i - j - 2] === "\u200C") &&
-        i - j - 3 >= 0 &&
-        str[i - j - 3] === "র"
+        i - j - 1 >= 0 &&
+        (str[i - j] === "\u200D" || str[i - j] === "\u200C") &&
+        str[i - j - 1] === "র"
       ) {
-        j += 3;
+        j += 1;
       }
 
       const temp =
