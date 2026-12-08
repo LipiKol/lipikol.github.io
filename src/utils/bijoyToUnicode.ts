@@ -1,13 +1,12 @@
 /**
- * Two-way Bengali Unicode <-> Classic Bijoy (SutonnyMJ ANSI) detector and converter.
- * Handles pre-base kar reordering (ি, ে, ৈ, ো, ৌ), reph (র্ <-> ©), hasanta (্ <-> &),
- * j-fala (্য <-> ¨), r-fala (্র <-> Ö/ª), conjunct ligatures, and Bengali numerals.
+ * Two-way Bengali Unicode <-> Classic Bijoy (SutonnyMJ ANSI) detector, cleaner, and converter.
+ * Handles pre-base kar reordering (ি, ে, ৈ, ো, ৌ), reph (র্ <-> ©), r-fala (্র <-> Ö/ª),
+ * j-fala (্য <-> ¨), র‍্য (র\u200D্য <-> i¨), conjunct ligatures, and invisible character cleanup.
  */
 
 const BIJOY_MARKER_REGEX =
   /[†‡Š‹ŒŽÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ©ª¨¶ÁËšÍ¯³µÎÏ”›º½¾]/;
 const UNICODE_BENGALI_REGEX = /[\u0980-\u09FF]/;
-const UNICODE_REPLACEMENT_REGEX = /\uFFFD/;
 
 export function detectTextEncodingKind(
   text: string,
@@ -51,6 +50,27 @@ export function detectTextEncodingKind(
   return "none";
 }
 
+/**
+ * Strip invisible junk characters (BOM, soft hyphen, zero-width space, LTR/RTL marks,
+ * replacement char) while keeping valid ZWJ (\u200D) only in র‍্য (র\u200D্য).
+ */
+export function stripInvisibleCharacters(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/[\u200B\u200E\u200F\uFEFF\u00AD\uFFFD]/g, "")
+    .replace(/\u200C/g, ""); // remove stray ZWNJ
+}
+
+function normalizeBengaliUnicode(text: string): string {
+  return stripInvisibleCharacters(text)
+    .normalize("NFC")
+    .replace(/\u09A1\u09BC/g, "\u09DC") // ড + ় -> ড়
+    .replace(/\u09A2\u09BC/g, "\u09DD") // ঢ + ় -> ঢ়
+    .replace(/\u09AF\u09BC/g, "\u09DF") // য + ় -> য়
+    .replace(/ো/g, "ো")
+    .replace(/ৌ/g, "ৌ");
+}
+
 // Ordered longest-first replacement table for Bijoy (SutonnyMJ) -> Unicode
 const BIJOY_TO_UNICODE_MAP: Array<[string, string]> = [
   // Independent vowels
@@ -66,6 +86,9 @@ const BIJOY_TO_UNICODE_MAP: Array<[string, string]> = [
   ["I", "ও"],
   ["J", "ঔ"],
 
+  // Special r + j-fala (র‍্য)
+  ["i¨", "র\u200D্য"],
+
   // Multi-character & special conjunct ligatures
   ["kª", "শ্র"],
   ["n¥", "হ্ম"],
@@ -78,7 +101,6 @@ const BIJOY_TO_UNICODE_MAP: Array<[string, string]> = [
   ["¯‹", "স্ক"],
   ["¯ú", "স্প"],
   ["¯^", "স্ব"],
-  ["¯’", "স্থ"],
   ["”Q", "চ্ছ"],
   ["”P", "চ্চ"],
   ["ÿ", "ক্ষ"],
@@ -228,14 +250,6 @@ const CONSONANT_SET = new Set([
 
 const PRE_BASE_KARS = new Set(["ি", "ে", "ৈ"]);
 
-function normalizeBengaliUnicode(text: string): string {
-  return text
-    .normalize("NFC")
-    .replace(/\u09A1\u09BC/g, "\u09DC") // ড + ় -> ড়
-    .replace(/\u09A2\u09BC/g, "\u09DD") // ঢ + ় -> ঢ়
-    .replace(/\u09AF\u09BC/g, "\u09DF"); // য + ় -> য়
-}
-
 function reorderBijoyToUnicodeClusters(input: string): string {
   const chars = Array.from(input);
   const out: string[] = [];
@@ -245,12 +259,19 @@ function reorderBijoyToUnicodeClusters(input: string): string {
     const ch = chars[i];
     if (PRE_BASE_KARS.has(ch) && i + 1 < chars.length && CONSONANT_SET.has(chars[i + 1])) {
       let end = i + 1;
-      while (
-        end + 2 < chars.length &&
-        chars[end + 1] === "্" &&
-        CONSONANT_SET.has(chars[end + 2])
-      ) {
-        end += 2;
+      while (end + 1 < chars.length) {
+        if (chars[end + 1] === "্" && end + 2 < chars.length && CONSONANT_SET.has(chars[end + 2])) {
+          end += 2;
+        } else if (
+          chars[end + 1] === "\u200D" &&
+          end + 3 < chars.length &&
+          chars[end + 2] === "্" &&
+          CONSONANT_SET.has(chars[end + 3])
+        ) {
+          end += 3;
+        } else {
+          break;
+        }
       }
       for (let j = i + 1; j <= end; j++) {
         out.push(chars[j]);
@@ -278,20 +299,27 @@ function reorderBijoyToUnicodeClusters(input: string): string {
   let result = out.join("");
   result = result.replace(/ো/g, "ো").replace(/ৌ/g, "ৌ");
 
-  // Reorder post-cluster reph (র্) back before the consonant/conjunct cluster
+  // Reorder post-cluster reph (র্) back before the consonant/conjunct cluster.
+  // Also handles reph placed between consonant and post-base kar (e.g. কার্ + া -> কার্য -> কার্ + য + া)
   result = result.replace(
-    /([\u0995-\u09B9\u09DC-\u09DF](?:\u09CD[\u0995-\u09B9\u09DC-\u09DF])*)([\u09BE-\u09CC\u09D7]*)র্/g,
-    "র্$1$2"
+    /([\u0995-\u09B9\u09DC-\u09DF](?:\u200D?\u09CD[\u0995-\u09B9\u09DC-\u09DF])*)([\u09BE-\u09CC\u09D7]*)র্([\u09BE-\u09CC\u09D7]*)/g,
+    "র্$1$2$3"
   );
 
-  result = normalizeBengaliUnicode(result.replace(UNICODE_REPLACEMENT_REGEX, ""));
-  return result;
+  // Re-combine split ে + cluster + া when reph intervened (e.g. ে + ব + র্ + া -> র্বো)
+  result = result.replace(
+    /(র্[\u0995-\u09B9\u09DC-\u09DF](?:\u09CD[\u0995-\u09B9\u09DC-\u09DF])*)ো/g,
+    "$1ো"
+  );
+
+  return normalizeBengaliUnicode(result);
 }
 
 export function convertBijoyToUnicode(bijoyText: string): string {
   if (!bijoyText) return "";
 
-  let remaining = bijoyText;
+  const cleanedInput = stripInvisibleCharacters(bijoyText);
+  let remaining = cleanedInput;
   let converted = "";
 
   while (remaining.length > 0) {
@@ -315,7 +343,11 @@ export function convertBijoyToUnicode(bijoyText: string): string {
 
 // Longest-first Unicode -> Bijoy (SutonnyMJ ANSI) replacement table
 const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
+  // র‍্য (r + ZWJ + j-fala) must not leave raw ZWJ
+  ["র\u200D্য", "i¨"],
+
   // Multi-consonant & special conjunct ligatures
+  ["ক্ষ্ম", "¶¥"],
   ["ক্ষ", "¶"],
   ["জ্ঞ", "Á"],
   ["ত্ত", "Ë"],
@@ -327,9 +359,9 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ধ্ব", "Ú"],
   ["ন্ন", "Û"],
   ["ন্ত", "šÍ"],
+  ["ন্থ", "š’"],
   ["ন্দ", "›`"],
   ["ন্ধ", "›a"],
-  ["ন্ত", "Ü"],
   ["স্ত", "¯Í"],
   ["স্থ", "¯’"],
   ["স্ক", "¯‹"],
@@ -443,14 +475,15 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
 const POST_BASE_NON_PRE_KARS = new Set(["া", "ী", "ু", "ূ", "ৃ", "ৗ"]);
 
 function reorderUnicodeToBijoyClusters(input: string): string {
-  // 1. Normalize decomposed nukta characters (ড়, ঢ়, য়)
+  // 1. Clean invisible junk & normalize decomposed nukta letters
   const normalized = normalizeBengaliUnicode(input);
 
-  // 2. Move pre-base reph (র্) from before consonant cluster to after the cluster (and post-base non-pre kars like ু, ূ, ৃ)
+  // 2. Move true reph (র্ NOT preceded by hasanta ্, so ত্র্য doesn't get misread as reph!)
+  //    to sit after the consonant/conjunct cluster (and after ু/ূ/ৃ if any, before া/ী)
   const rephReordered = normalized.replace(
-    /র্([\u0995-\u09B9\u09DC-\u09DF](?:\u09CD[\u0995-\u09B9\u09DC-\u09DF])*)([\u09BF-\u09C4\u09BE\u09CB\u09CC]*)/g,
-    (_m, cluster: string, kars: string) => {
-      return `${cluster}${kars}\uE000`;
+    /(^|[^\u09CD])র্([\u0995-\u09B9\u09DC-\u09DF](?:\u09CD[\u0995-\u09B9\u09DC-\u09DF])*)([\u09C1-\u09C4]*)/g,
+    (_m, lead: string, cluster: string, innerKars: string) => {
+      return `${lead}${cluster}${innerKars}\uE000`;
     }
   );
 
@@ -463,37 +496,60 @@ function reorderUnicodeToBijoyClusters(input: string): string {
     const ch = chars[i];
     if (CONSONANT_SET.has(ch)) {
       let end = i;
-      while (
-        end + 2 < chars.length &&
-        chars[end + 1] === "্" &&
-        CONSONANT_SET.has(chars[end + 2])
-      ) {
-        end += 2;
+      while (end + 1 < chars.length) {
+        if (chars[end + 1] === "্" && end + 2 < chars.length && CONSONANT_SET.has(chars[end + 2])) {
+          end += 2;
+        } else if (
+          chars[end + 1] === "\u200D" &&
+          end + 3 < chars.length &&
+          chars[end + 2] === "্" &&
+          CONSONANT_SET.has(chars[end + 3])
+        ) {
+          end += 3;
+        } else {
+          break;
+        }
       }
 
-      // Check vowel sign immediately following the consonant/conjunct cluster
-      const next = end + 1 < chars.length ? chars[end + 1] : "";
+      // Skip optional reph marker right after cluster when checking following vowel sign
+      let postIdx = end + 1;
+      const hasRephMarker = postIdx < chars.length && chars[postIdx] === "\uE000";
+      if (hasRephMarker) {
+        postIdx++;
+      } else if (
+        postIdx + 1 < chars.length &&
+        POST_BASE_NON_PRE_KARS.has(chars[postIdx]) &&
+        chars[postIdx + 1] === "\uE000"
+      ) {
+        // e.g. সূর্য: স + ূ + \uE000 -> keep ূ then \uE000
+      }
+
+      const next = postIdx < chars.length ? chars[postIdx] : "";
       if (next === "ি" || next === "ে" || next === "ৈ") {
         out.push(next);
         for (let j = i; j <= end; j++) out.push(chars[j]);
-        i = end + 2;
+        if (hasRephMarker) out.push("\uE000");
+        i = postIdx + 1;
       } else if (next === "ো") {
         out.push("ে");
         for (let j = i; j <= end; j++) out.push(chars[j]);
+        if (hasRephMarker) out.push("\uE000");
         out.push("া");
-        i = end + 2;
+        i = postIdx + 1;
       } else if (next === "ৌ") {
         out.push("ে");
         for (let j = i; j <= end; j++) out.push(chars[j]);
+        if (hasRephMarker) out.push("\uE000");
         out.push("ৗ");
-        i = end + 2;
+        i = postIdx + 1;
       } else {
         for (let j = i; j <= end; j++) out.push(chars[j]);
+        if (hasRephMarker) out.push("\uE000");
         if (POST_BASE_NON_PRE_KARS.has(next)) {
           out.push(next);
-          i = end + 2;
+          i = postIdx + 1;
         } else {
-          i = end + 1;
+          i = hasRephMarker ? postIdx : end + 1;
         }
       }
     } else {
@@ -536,4 +592,84 @@ export function convertUnicodeToBijoy(unicodeText: string): string {
   }
 
   return output;
+}
+
+/**
+ * Fix decomposed Bengali characters (য়, ড়, ঢ়), split vowel signs (ে+া -> ো, ে+ৗ -> ৌ),
+ * and invisible clutter in Unicode Bengali text.
+ */
+export function normalizeBengaliText(text: string): string {
+  if (!text) return "";
+  return normalizeBengaliUnicode(text);
+}
+
+/**
+ * Replace accidental pipe characters '|' or double-pipe with proper Bengali দাঁড়ি (।),
+ * and tidy spacing before punctuation.
+ */
+export function fixBengaliPunctuation(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/\|\|/g, "॥")
+    .replace(/\|/g, "।")
+    .replace(/\s+([।,;:?!])/g, "$1");
+}
+
+/**
+ * Clean extra spaces, trailing spaces per line, and collapse 3+ blank lines to 2.
+ */
+export function cleanBengaliWhitespace(text: string): string {
+  if (!text) return "";
+  return stripInvisibleCharacters(text)
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+
+export function convertEnglishToBengaliDigits(text: string): string {
+  return text.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
+export function convertBengaliToEnglishDigits(text: string): string {
+  return text.replace(/[০-৯]/g, (ch) => {
+    const idx = BN_DIGITS.indexOf(ch);
+    return idx >= 0 ? String(idx) : ch;
+  });
+}
+
+export interface TextStatistics {
+  chars: number;
+  charsNoSpaces: number;
+  words: number;
+  lines: number;
+  paragraphs: number;
+  bengaliChars: number;
+}
+
+export function computeTextStats(text: string): TextStatistics {
+  if (!text) {
+    return {
+      chars: 0,
+      charsNoSpaces: 0,
+      words: 0,
+      lines: 0,
+      paragraphs: 0,
+      bengaliChars: 0,
+    };
+  }
+  const trimmed = text.trim();
+  const normalizedLines = text.replace(/\r\n/g, "\n");
+  return {
+    chars: text.length,
+    charsNoSpaces: text.replace(/\s/g, "").length,
+    words: trimmed ? trimmed.split(/\s+/).length : 0,
+    lines: text ? normalizedLines.split("\n").length : 0,
+    paragraphs: trimmed ? trimmed.split(/\n{2,}/).filter((p) => p.trim()).length : 0,
+    bengaliChars: text.match(/[\u0980-\u09FF]/g)?.length ?? 0,
+  };
 }
