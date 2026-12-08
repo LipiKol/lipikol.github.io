@@ -1,14 +1,81 @@
 /**
- * Two-way Bengali Unicode <-> Classic Bijoy (SutonnyMJ ANSI) detector, cleaner, and converter.
- * - Preserves English words, A-Z/a-z, hyphenated English (zoom-in, slow pan), and alphanumeric tokens (1080p, 4K).
- * - Preserves dashes/bullets safely in SutonnyMJ so (—, –, -, •, ◦) never render as broken Bengali glyphs (ু, ড়, ঙ).
- * - Accurately maps pre-base kars (ি, ে, ৈ, ো, ৌ), reph (র্ <-> ©), r-fala (্র <-> Ö), j-fala (্য <-> ¨), র‍্য (র\u200D্য <-> i¨),
- *   and standard conjuncts (ক্ষ, জ্ঞ, ন্ত, ন্ড, ন্ট, ল্ড, ক্স, ণ্ড, স্ক্র, ঙ্ক, গ্র, দ্ধ, ন্ম, etc.).
+ * Canonical Bengali Unicode <-> Classic Bijoy (SutonnyMJ ANSI) Converter Engine
+ *
+ * Follows the standard open-source Avro / Bijoy Classic (SutonnyMJ) glyph mapping:
+ * - Accurate SutonnyMJ ligatures: ল্ড (ì), ন্ন (bœ), রু (i“), রূ (iƒ), শু (ï), গু (¸), হু (û),
+ *   ন্ড (Û), ন্ট (›U), ন্ত (š—), ন্ত্র (š¿), ন্ধ (Ü), ক্ষ (¶), জ্ঞ (Á), স্ক্র (¯Œ), গ্র (M«),
+ *   চ্ছ (”Q), ক্স (·), ণ্ড (Ê), ঙ্ক (¼), etc.
+ * - Full pre-kar (ি, ে, ৈ), compound kar (ো = ে+া, ৌ = ে+ৗ), reph (র্ <-> ©),
+ *   r-phala (্র <-> «/Ö/ª), j-phala (্য <-> ¨), and র‍্য (i¨) reordering.
+ * - Preserves English words/letters (A-Z, a-z, e.g. slow pan, blur, zoom-in, 1080p) untouched.
+ * - Protects bullets (•, ◦, ▪) and dashes (—, –, -) from SutonnyMJ ANSI glyph collisions (ঙ, ড়, ু).
  */
 
 const BIJOY_MARKER_REGEX =
-  /[†‡Š‹ŒŽÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ©ª¨¶ÁËšÍ¯³µÎÏ”›º½¾¼¹¸·ÀÂÃÄÅÆÇÈÉÊ]/;
+  /[†‡Š‹ŒŽÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ©ª¨¶ÁËšÍ¯³µÎÏ”›º½¾¼¹¸·ÀÂÃÄÅÆÇÈÉÊ¤¥¦§£¢¡°±²´•˜™œŸ­®]/;
 const UNICODE_BENGALI_REGEX = /[\u0980-\u09FF]/;
+
+const PRE_BASE_KARS = new Set(["ি", "ে", "ৈ"]);
+const POST_BASE_KARS = new Set(["া", "ো", "ৌ", "ৗ", "ু", "ূ", "ী", "ৃ"]);
+const ALL_KARS = new Set([...PRE_BASE_KARS, ...POST_BASE_KARS]);
+
+const CONSONANT_SET = new Set([
+  "ক", "খ", "গ", "ঘ", "ঙ",
+  "চ", "ছ", "জ", "ঝ", "ঞ",
+  "ট", "ঠ", "ড", "ঢ", "ণ",
+  "ত", "থ", "দ", "ধ", "ন",
+  "প", "ফ", "ব", "ভ", "ম",
+  "য", "র", "ল", "শ", "ষ",
+  "স", "হ", "ড়", "ঢ়", "য়",
+  "ৎ", "ং", "ঃ", "ঁ",
+]);
+
+// Core consonants capable of forming halant conjuncts (excludes ৎ, ং, ঃ, ঁ)
+const JOINABLE_CONSONANT_SET = new Set([
+  "ক", "খ", "গ", "ঘ", "ঙ",
+  "চ", "ছ", "জ", "ঝ", "ঞ",
+  "ট", "ঠ", "ড", "ঢ", "ণ",
+  "ত", "থ", "দ", "ধ", "ন",
+  "প", "ফ", "ব", "ভ", "ম",
+  "য", "র", "ল", "শ", "ষ",
+  "স", "হ", "ড়", "ঢ়", "য়",
+]);
+
+function isBanglaPreKar(c: string): boolean {
+  return PRE_BASE_KARS.has(c);
+}
+
+function isBanglaPostKar(c: string): boolean {
+  return POST_BASE_KARS.has(c);
+}
+
+function isBanglaKar(c: string): boolean {
+  return ALL_KARS.has(c);
+}
+
+function isBanglaHalant(c: string): boolean {
+  return c === "্";
+}
+
+function isBanglaNukta(c: string): boolean {
+  return c === "ঁ" || c === "ং" || c === "ঃ";
+}
+
+function isBanglaChandrabindu(c: string): boolean {
+  return c === "ঁ";
+}
+
+function isBanglaBanjonborno(c: string): boolean {
+  return CONSONANT_SET.has(c);
+}
+
+function isJoinableConsonant(c: string): boolean {
+  return JOINABLE_CONSONANT_SET.has(c);
+}
+
+function isSpace(c: string): boolean {
+  return c === " " || c === "\t" || c === "\n" || c === "\r" || c === "";
+}
 
 export function detectTextEncodingKind(
   text: string,
@@ -54,13 +121,14 @@ export function detectTextEncodingKind(
 
 /**
  * Strip invisible junk characters (BOM, soft hyphen, zero-width space, LTR/RTL marks,
- * stray ZWNJ, replacement char) while keeping valid ZWJ (\u200D) in র‍্য.
+ * stray ZWNJ, replacement char) while keeping valid ZWJ/ZWNJ in র‍্য / র‌্য.
  */
 export function stripInvisibleCharacters(text: string): string {
   if (!text) return "";
   return text
-    .replace(/[\u200B\u200C\u200E\u200F\uFEFF\u00AD\uFFFD]/g, "")
-    .replace(/([^\u09B0])\u200D/g, "$1"); // only keep ZWJ after র (\u09B0)
+    .replace(/[\u200B\u200E\u200F\uFEFF\u00AD\uFFFD]/g, "")
+    .replace(/([^\u09B0])[\u200C\u200D]/g, "$1")
+    .replace(/\u09B0[\u200C\u200D]([^\u09CD])/g, "র$1");
 }
 
 function normalizeBengaliUnicode(text: string): string {
@@ -69,13 +137,140 @@ function normalizeBengaliUnicode(text: string): string {
     .replace(/\u09A1\u09BC/g, "\u09DC") // ড + ় -> ড়
     .replace(/\u09A2\u09BC/g, "\u09DD") // ঢ + ় -> ঢ়
     .replace(/\u09AF\u09BC/g, "\u09DF") // য + ় -> য়
+    .replace(/অা/g, "আ")
     .replace(/ো/g, "ো")
     .replace(/ৌ/g, "ৌ");
 }
 
-// Ordered longest-first replacement table for Bijoy (SutonnyMJ) -> Unicode
-const BIJOY_TO_UNICODE_MAP: Array<[string, string]> = [
-  // Independent vowels
+// ============================================================================
+// 1. CANONICAL BIJOY (SutonnyMJ ANSI) -> UNICODE BENGALI ENGINE
+// ============================================================================
+
+const BIJOY_PRE_REPLACEMENTS: Array<[string, string]> = [
+  ["yy", "y"],
+  ["vv", "v"],
+  ["\u00AD\u00AD", "\u00AD"],
+  ["y&", "y"],
+  ["\u201E&", "\u201E"],
+  ["\u2021u", "u\u2021"],
+  ["\u2020u", "u\u2020"],
+  ["wu", "uw"],
+];
+
+// Ordered longest-first for Bijoy ANSI -> Unicode
+const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
+  // Multi-character SutonnyMJ conjuncts & special ligatures (must precede single-byte entries)
+  ["\u201DQ\u00A1", "চ্ছ্ব"], // ”Q¡
+  ["\u201DQ\u00A6", "চ্ছ্ব"], // ”Q¦
+  ["\u00AF\u2014\u00A1", "স্ত্ব"], // ¯—¡
+  ["\u00AF\u00CD\u00A1", "স্ত্ব"], // ¯Í¡
+  ["\u0161\u2014\u00A1", "ন্ত্ব"], // š—¡
+  ["\u0161\u00CD\u00A1", "ন্ত্ব"], // šÍ¡
+  ["\u00BE\u00A1", "জ্জ্ব"], // ¾¡
+  ["\u00CB\u00A1", "ত্ত্ব"], // Ë¡
+  ["`\u00AA\u201C", "দ্রু"], // `ª“
+  ["`\u00AA\u00E6", "দ্রু"], // `ªæ
+  ["\u00E5\u201C", "ভ্রু"], // å“
+  ["\u00E5\u00E6", "ভ্রু"], // åæ
+  ["\u00A4\u00F8", "ম্ল"], // ¤ø
+  ["\u00A4\u00AD", "ম্ল"], // ¤­
+  ["\u00AF\u00F8", "স্ল"], // ¯ø
+  ["\u00AF\u00AD", "স্ল"], // ¯­
+  ["M\u00AAy", "গ্রু"], // Mªy
+  ["i\u00A8", "র\u200D্য"], // i¨ -> র‍্য
+  ["\u00AA\u00A8", "্র্য"], // ª¨
+  ["\u00AB\u00A8", "্র্য"], // «¨
+  ["\u00D6\u00A8", "্র্য"], // Ö¨
+  ["i\u201C", "রু"], // i“ -> রু
+  ["i\u00E6", "রু"], // iæ -> রু
+  ["i\u0192", "রূ"], // iƒ -> রূ
+  ["K\u00A1", "ক্ব"], // K¡
+  ["K\u00AC", "ক্ল"], // K¬
+  ["\u00AF\u0152", "স্ক্র"], // ¯Œ
+  ["\u00AF\u2039\u00D6", "স্ক্র"], // ¯‹Ö
+  ["\u00AF\u2039\u00AB", "স্ক্র"], // ¯‹«
+  ["\u00AE\u0152", "ষ্ক্র"], // ®Œ
+  ["M\u0153", "গ্ন"], // Mœ
+  ["M\u00A5", "গ্ম"], // M¥
+  ["M\u00AD", "গ্ল"], // M­
+  ["M\u00F8", "গ্ল"], // Mø
+  ["\u2022\u00B6", "ঙ্ক্ষ"], // •¶
+  ["\u2022L", "ঙ্খ"], // •L
+  ["\u2022N", "ঙ্ঘ"], // •N
+  ["\u201DP", "চ্চ"], // ”P
+  ["\u201DQ", "চ্ছ"], // ”Q
+  ["\u201DT", "চ্ঞ"], // ”T
+  ["R\u00A1", "জ্ব"], // R¡
+  ["U\u00A1", "ট্ব"], // U¡
+  ["U\u00A5", "ট্ম"], // U¥
+  ["\u0161\u2018", "ন্তু"], // š‘
+  ["Y^", "ণ্ব"],
+  ["Z\u0153", "ত্ন"], // Zœ
+  ["Z\u00A5", "ত্ম"], // Z¥
+  ["Z\u00A1", "ত্ব"], // Z¡
+  ["_¡", "থ্ব"],
+  ["\u02DCM", "দ্গ"], // ˜M
+  ["\u02DCN", "দ্ঘ"], // ˜N
+  ["\u02DC\u00A1", "দ্ব"], // ˜¡
+  ["\u2122\u00A2", "দ্ভ"], // ™¢
+  ["a\u0178", "ধ্ব"], // aŸ
+  ["a\u00A1", "ধ্ব"], // a¡
+  ["a\u00A5", "ধ্ম"], // a¥
+  ["\u203AU", "ন্ট"], // ›U
+  ["\u0161U", "ন্ট"], // šU
+  ["\u203AW", "ন্ড"], // ›W
+  ["\u0161W", "ন্ড"], // šW
+  ["\u0161\u00BF", "ন্ত্র"], // š¿
+  ["\u0161\u2014", "ন্ত"], // š—
+  ["\u0161\u00CD", "ন্ত"], // šÍ
+  ["\u0161\u2019", "ন্থ"], // š’
+  ["\u203A`", "ন্দ"], // ›`
+  ["\u203Aa", "ন্ধ"], // ›a
+  ["\u203A\u00D8", "ন্দ্ব"], // ›Ø
+  ["\u0161^", "ন্ব"], // š^
+  ["b\u0153", "ন্ন"], // bœ -> ন্ন
+  ["b\u00A5", "ন্ম"], // b¥
+  ["c\u0153", "প্ন"], // cœ
+  ["c\u00F8", "প্ল"], // cø
+  ["c\u00AD", "প্ল"], // c­
+  ["d\u00AC", "ফ্ল"], // d¬
+  ["e\u0178", "ব্ব"], // eŸ
+  ["e\u00AD", "ব্ল"], // e­
+  ["e\u00F8", "ব্ল"], // eø
+  ["g\u0153", "ম্ন"], // gœ
+  ["\u00A4\u00FA", "ম্প"], // ¤ú
+  ["\u00A4^", "ম্ব"], // ¤^
+  ["\u00A4\u00A2", "ম্ভ"], // ¤¢
+  ["\u00A4\u00A3", "ম্ভ্র"], // ¤£
+  ["\u00A4\u00A7", "ম্ম"], // ¤§
+  ["j\u00A6", "ল্ব"], // j¦
+  ["j\u00A5", "ল্ম"], // j¥
+  ["j\u00F8", "ল্ল"], // jø
+  ["j\u00AD", "ল্ল"], // j­
+  ["k\u0153", "শ্ন"], // kœ
+  ["k\u00A6", "শ্ব"], // k¦
+  ["k\u00A5", "শ্ম"], // k¥
+  ["k\u00F8", "শ্ল"], // kø
+  ["k\u00AD", "শ্ল"], // k­
+  ["k\u00AA", "শ্র"], // kª
+  ["\u00AE\u2039", "ষ্ক"], // ®‹
+  ["\u00AE\u00FA", "ষ্প"], // ®ú
+  ["\u00AE\u00A7", "ষ্ম"], // ®§
+  ["\u00AF\u2039", "স্ক"], // ¯‹
+  ["\u00AF\u2014", "স্ত"], // ¯—
+  ["\u00AF\u00CD", "স্ত"], // ¯Í
+  ["\u00AF\u2018", "স্তু"], // ¯‘
+  ["\u00AF\u00BF", "স্ত্র"], // ¯¿
+  ["\u00AF\u2019", "স্থ"], // ¯’
+  ["m\u0153", "স্ন"], // mœ
+  ["\u00AF\u00FA", "স্প"], // ¯ú
+  ["\u00AF^", "স্ব"], // ¯^
+  ["\u00AF\u00A7", "স্ম"], // ¯§
+  ["n\u00E8", "হ্ণ"], // nè
+  ["n\u00AC", "হ্ল"], // n¬
+  ["n\u00A5", "হ্ম"], // n¥
+
+  // Independent Vowels
   ["Av", "আ"],
   ["A", "অ"],
   ["B", "ই"],
@@ -87,106 +282,6 @@ const BIJOY_TO_UNICODE_MAP: Array<[string, string]> = [
   ["H", "ঐ"],
   ["I", "ও"],
   ["J", "ঔ"],
-
-  // Special r + j-fala (র‍্য)
-  ["i¨", "র\u200D্য"],
-
-  // Multi-character & special conjunct ligatures
-  ["kª", "শ্র"],
-  ["n¥", "হ্ম"],
-  ["šÍ", "ন্ত"],
-  ["š’", "ন্থ"],
-  ["šU", "ন্ট"],
-  ["šW", "ন্ড"],
-  ["›`", "ন্দ"],
-  ["›a", "ন্ধ"],
-  ["¯Í", "স্ত"],
-  ["¯’", "স্থ"],
-  ["¯‹", "স্ক"],
-  ["¯ú", "স্প"],
-  ["¯^", "স্ব"],
-  ["”Q", "চ্ছ"],
-  ["”P", "চ্চ"],
-  ["ÿ", "ক্ষ"],
-  ["¶", "ক্ষ"],
-  ["Á", "জ্ঞ"],
-  ["À", "জ্ঝ"],
-  ["Â", "জ্ব"],
-  ["Ã", "ঞ্চ"],
-  ["Ä", "ঞ্ছ"],
-  ["Å", "ঞ্জ"],
-  ["Æ", "ঞ্ঝ"],
-  ["Ç", "ট্ট"],
-  ["È", "ড্ড"],
-  ["É", "ণ্ট"],
-  ["Ê", "ণ্ঠ"],
-  ["Ë", "ত্ত"],
-  ["Ì", "ণ্ড"],
-  ["Î", "ত্র"],
-  ["Ï", "দ্দ"],
-  ["×", "দ্ধ"],
-  ["Ø", "দ্ব"],
-  ["Ù", "দ্ম"],
-  ["Ú", "ধ্ব"],
-  ["Û", "ন্ন"],
-  ["Ü", "ন্ত"],
-  ["Ý", "ন্দ"],
-  ["Þ", "ন্ধ"],
-  ["ß", "প্প"],
-  ["à", "প্ত"],
-  ["á", "প্ন"],
-  ["â", "প্ল"],
-  ["ã", "ব্জ"],
-  ["ä", "ব্দ"],
-  ["å", "ব্ধ"],
-  ["æ", "ব্ব"],
-  ["ç", "ভ্র"],
-  ["è", "ম্ন"],
-  ["é", "ম্প"],
-  ["ê", "ম্ফ"],
-  ["ë", "ম্ব"],
-  ["ì", "ম্ভ"],
-  ["í", "ম্ম"],
-  ["î", "ল্ক"],
-  ["ï", "ল্গ"],
-  ["ð", "ল্ট"],
-  ["ñ", "ল্ড"],
-  ["ò", "ল্প"],
-  ["ó", "ল্ল"],
-  ["ô", "শ্চ"],
-  ["õ", "শ্ছ"],
-  ["ö", "ষ্ণ"],
-  ["÷", "ষ্ট"],
-  ["ø", "ষ্ঠ"],
-  ["ù", "ষ্ক"],
-  ["ú", "ষ্প"],
-  ["û", "ষ্ফ"],
-  ["ü", "স্ক"],
-  ["ý", "স্ট"],
-  ["þ", "স্ত"],
-  ["¸", "গ্ধ"],
-  ["¹", "গ্ন"],
-  ["º", "ঙ্ক"],
-  ["¼", "ঙ্খ"],
-  ["½", "ঙ্গ"],
-  ["¾", "জ্জ"],
-  ["¿", "জ্জ্ব"],
-  ["³", "ক্ত"],
-  ["µ", "ক্র"],
-  ["·", "ক্স"],
-  ["‹", "্ক"],
-  ["Œ", "ক্ট"],
-  ["Ô", "্ত"],
-  ["Õ", "্ত"],
-  ["Ö", "্র"],
-  ["ª", "্র"],
-  ["¨", "্য"],
-  ["…", "ৃ"],
-  ["„", "ৃ"],
-  ["¡", "্ব"],
-  ["¥", "্ম"],
-  ["¬", "্ল"],
-  ["Í", "্ত"],
 
   // Consonants
   ["K", "ক"],
@@ -221,31 +316,15 @@ const BIJOY_TO_UNICODE_MAP: Array<[string, string]> = [
   ["l", "ষ"],
   ["m", "স"],
   ["n", "হ"],
-  ["o", "ড়"],
-  ["p", "ঢ়"],
-  ["q", "য়"],
+  ["o", "\u09DC"], // ড়
+  ["p", "\u09DD"], // ঢ়
+  ["q", "\u09DF"], // য়
   ["r", "ৎ"],
   ["s", "ং"],
   ["t", "ঃ"],
   ["u", "ঁ"],
 
-  // Vowel signs (kars), hasanta & reph
-  ["v", "া"],
-  ["w", "ি"],
-  ["x", "ী"],
-  ["y", "ু"],
-  ["~", "ূ"],
-  ["z", "ূ"],
-  ["†", "ে"],
-  ["‡", "ে"],
-  ["ˆ", "ৈ"],
-  ["‰", "ৈ"],
-  ["Š", "ৗ"],
-  ["&", "্"],
-  ["©", "র্"],
-
-  // Punctuation & Numerals
-  ["|", "।"],
+  // Digits
   ["0", "০"],
   ["1", "১"],
   ["2", "২"],
@@ -256,83 +335,300 @@ const BIJOY_TO_UNICODE_MAP: Array<[string, string]> = [
   ["7", "৭"],
   ["8", "৮"],
   ["9", "৯"],
+
+  // Kars & Signs (SutonnyMJ Windows-1252 + standard slots)
+  ["\u2022", "ঙ্"], // •
+  ["v", "া"],
+  ["w", "ি"],
+  ["x", "ী"],
+  ["y", "ু"],
+  ["z", "ু"],
+  ["\u201C", "ু"], // “
+  ["\u2013", "ু"], // –
+  ["~", "ূ"],
+  ["\u0192", "ূ"], // ƒ
+  ["\u201A", "ূ"], // ‚
+  ["\u201E\u201E", "ৃ"], // „„
+  ["\u201E", "ৃ"], // „
+  ["\u2026", "ৃ"], // …
+  ["\u2020", "ে"], // †
+  ["\u2021", "ে"], // ‡
+  ["\u02C6", "ৈ"], // ˆ
+  ["\u2030", "ৈ"], // ‰
+  ["\u0160", "ৗ"], // Š
+  ["|", "।"],
+  ["&", "্"],
+
+  // Canonical Single-Byte SutonnyMJ Conjuncts & Half-Forms (0x80–0xFF)
+  ["^", "্ব"],
+  ["\u2018", "্তু"], // ‘
+  ["\u2019", "্থ"], // ’
+  ["\u2039", "্ক"], // ‹
+  ["\u0152", "্ক্র"], // Œ
+  ["\u201D", "চ্"], // ”
+  ["\u2014", "্ত"], // —
+  ["\u02DC", "দ্"], // ˜
+  ["\u2122", "দ্"], // ™
+  ["\u0161", "ন্"], // š
+  ["\u203A", "ন্"], // ›
+  ["\u0153", "্ন"], // œ
+  ["\u0178", "্ব"], // Ÿ
+  ["\u00A1", "্ব"], // ¡
+  ["\u00A2", "্ভ"], // ¢
+  ["\u00A3", "্ভ্র"], // £
+  ["\u00A4", "ম্"], // ¤
+  ["\u00A5", "্ম"], // ¥
+  ["\u00A6", "্ব"], // ¦
+  ["\u00A7", "্ম"], // §
+  ["\u00A8", "্য"], // ¨
+  ["\u00A9", "র্"], // ©
+  ["\u00AA", "্র"], // ª
+  ["\u00AB", "্র"], // «
+  ["\u00AC", "্ল"], // ¬
+  ["\u00AD", "্ল"], // ­
+  ["\u00AE", "ষ্"], // ®
+  ["\u00AF", "স্"], // ¯
+  ["\u00B0", "ক্ক"], // °
+  ["\u00B1", "ক্ট"], // ±
+  ["\u00B2", "ক্ষ্ণ"], // ²
+  ["\u00B3", "ক্ত"], // ³
+  ["\u00B4", "ক্ম"], // ´
+  ["\u00B5", "ক্র"], // µ
+  ["\u00B6", "ক্ষ"], // ¶
+  ["\u00FF", "ক্ষ"], // ÿ (alternate SutonnyMJ)
+  ["\u00B7", "ক্স"], // ·
+  ["\u00B8", "গু"], // ¸
+  ["\u00B9", "জ্ঞ"], // ¹
+  ["\u00BA", "গ্দ"], // º
+  ["\u00BB", "গ্ধ"], // »
+  ["\u00BC", "ঙ্ক"], // ¼
+  ["\u00BD", "ঙ্গ"], // ½
+  ["\u00BE", "জ্জ"], // ¾
+  ["\u00BF", "্ত্র"], // ¿
+  ["\u00C0", "জ্ঝ"], // À
+  ["\u00C1", "জ্ঞ"], // Á
+  ["\u00C2", "ঞ্চ"], // Â
+  ["\u00C3", "ঞ্ছ"], // Ã
+  ["\u00C4", "ঞ্জ"], // Ä
+  ["\u00C5", "ঞ্ঝ"], // Å
+  ["\u00C6", "ট্ট"], // Æ
+  ["\u00C7", "ড্ড"], // Ç
+  ["\u00C8", "ণ্ট"], // È
+  ["\u00C9", "ণ্ঠ"], // É
+  ["\u00CA", "ণ্ড"], // Ê
+  ["\u00CB", "ত্ত"], // Ë
+  ["\u00CC", "ত্থ"], // Ì
+  ["\u00CD", "ত্ম"], // Í
+  ["\u00CE", "ত্র"], // Î
+  ["\u00CF", "দ্দ"], // Ï
+  ["\u00D0", "-"], // Ð
+  ["\u00D1", "-"], // Ñ
+  ["\u00D2", "\u201C"], // Ò -> “
+  ["\u00D3", "\u201D"], // Ó -> ”
+  ["\u00D4", "\u2018"], // Ô -> ‘
+  ["\u00D5", "\u2019"], // Õ -> ’
+  ["\u00D6", "্র"], // Ö
+  ["\u00D7", "দ্ধ"], // ×
+  ["\u00D8", "দ্ব"], // Ø
+  ["\u00D9", "দ্ম"], // Ù
+  ["\u00DA", "ন্ঠ"], // Ú
+  ["\u00DB", "ন্ড"], // Û -> ন্ড
+  ["\u00DC", "ন্ধ"], // Ü
+  ["\u00DD", "ন্স"], // Ý
+  ["\u00DE", "প্ট"], // Þ
+  ["\u00DF", "প্ত"], // ß
+  ["\u00E0", "প্প"], // à
+  ["\u00E1", "প্স"], // á
+  ["\u00E2", "ব্জ"], // â
+  ["\u00E3", "ব্দ"], // ã
+  ["\u00E4", "ব্ধ"], // ä
+  ["\u00E5", "ভ্র"], // å
+  ["\u00E6", "ু"], // æ
+  ["\u00E7", "ম্ফ"], // ç
+  ["\u00E8", "্ন"], // è
+  ["\u00E9", "ল্ক"], // é
+  ["\u00EA", "ল্গ"], // ê
+  ["\u00EB", "ল্ট"], // ë
+  ["\u00EC", "ল্ড"], // ì -> ল্ড
+  ["\u00ED", "ল্প"], // í
+  ["\u00EE", "ল্ফ"], // î
+  ["\u00EF", "শু"], // ï -> শু
+  ["\u00F0", "শ্চ"], // ð -> শ্চ
+  ["\u00F1", "শ্ছ"], // ñ -> শ্ছ
+  ["\u00F2", "ষ্ণ"], // ò -> ষ্ণ
+  ["\u00F3", "ষ্ট"], // ó -> ষ্ট
+  ["\u00F4", "ষ্ঠ"], // ô -> ষ্ঠ
+  ["\u00F5", "ষ্ফ"], // õ -> ষ্ফ
+  ["\u00F6", "স্খ"], // ö -> স্খ
+  ["\u00F7", "স্ট"], // ÷ -> স্ট
+  ["\u00F8", "স্ন"], // ø -> স্ন
+  ["\u00F9", "স্ফ"], // ù -> স্ফ
+  ["\u00FA", "্প"], // ú -> ্প
+  ["\u00FB", "হু"], // û -> হু
+  ["\u00FC", "হৃ"], // ü -> হৃ
+  ["\u00FD", "হ্ন"], // ý -> হ্ন
+  ["\u00FE", "হ্ম"], // þ -> হ্ম
 ];
 
-const CONSONANT_SET = new Set([
-  "ক", "খ", "গ", "ঘ", "ঙ",
-  "চ", "ছ", "জ", "ঝ", "ঞ",
-  "ট", "ঠ", "ড", "ঢ", "ণ",
-  "ত", "থ", "দ", "ধ", "ন",
-  "প", "ফ", "ব", "ভ", "ম",
-  "য", "র", "ল", "শ", "ষ",
-  "স", "হ", "ড়", "ঢ়", "য়",
-]);
-
-const PRE_BASE_KARS = new Set(["ি", "ে", "ৈ"]);
-
-function reorderBijoyToUnicodeClusters(input: string): string {
-  const chars = Array.from(input);
-  const out: string[] = [];
+function rearrangeBijoyToUnicode(str: string): string {
+  // First pass: trailing reph (© -> র্) moves BEFORE the preceding cluster
   let i = 0;
-
-  while (i < chars.length) {
-    const ch = chars[i];
-    if (PRE_BASE_KARS.has(ch) && i + 1 < chars.length && CONSONANT_SET.has(chars[i + 1])) {
-      let end = i + 1;
-      while (end + 1 < chars.length) {
-        if (chars[end + 1] === "্" && end + 2 < chars.length && CONSONANT_SET.has(chars[end + 2])) {
-          end += 2;
-        } else if (
-          chars[end + 1] === "\u200D" &&
-          end + 3 < chars.length &&
-          chars[end + 2] === "্" &&
-          CONSONANT_SET.has(chars[end + 3])
+  while (i < str.length) {
+    if (
+      i < str.length - 1 &&
+      str[i] === "র" &&
+      isBanglaHalant(str[i + 1]) &&
+      !isBanglaHalant(str[i - 1] ?? "") &&
+      !(
+        i + 3 < str.length &&
+        isBanglaBanjonborno(str[i + 2]) &&
+        isBanglaHalant(str[i + 3])
+      )
+    ) {
+      let j = 1;
+      while (true) {
+        if (i - j - 1 < 0) break;
+        if (
+          isBanglaBanjonborno(str[i - j - 1]) &&
+          isBanglaHalant(str[i - j])
         ) {
-          end += 3;
+          j += 2;
         } else {
           break;
         }
       }
-      for (let j = i + 1; j <= end; j++) {
-        out.push(chars[j]);
+      // If a pre-kar sits right before the cluster, step back one more so reph lands inside/before properly
+      if (i - j - 1 >= 0 && isBanglaKar(str[i - j])) {
+        // Wait until second pass handles kar + reph interaction cleanly
       }
-      if (ch === "ে" && end + 1 < chars.length && chars[end + 1] === "া") {
-        out.push("ো");
-        i = end + 2;
-      } else if (
-        ch === "ে" &&
-        end + 1 < chars.length &&
-        (chars[end + 1] === "ৗ" || chars[end + 1] === "ৌ")
-      ) {
-        out.push("ৌ");
-        i = end + 2;
-      } else {
-        out.push(ch);
-        i = end + 1;
-      }
-    } else {
-      out.push(ch);
-      i++;
+      str =
+        str.slice(0, i - j) +
+        str[i] +
+        str[i + 1] +
+        str.slice(i - j, i) +
+        str.slice(i + 2);
+      i += 2;
+      continue;
     }
+    i += 1;
   }
 
-  let result = out.join("");
-  result = result.replace(/ো/g, "ো").replace(/ৌ/g, "ৌ");
+  str = str.replace(/্্/g, "্");
 
-  result = result.replace(
-    /([\u0995-\u09B9\u09DC-\u09DF](?:\u200D?\u09CD[\u0995-\u09B9\u09DC-\u09DF])*)([\u09BE-\u09CC\u09D7]*)র্([\u09BE-\u09CC\u09D7]*)/g,
-    "র্$1$2$3"
-  );
+  // Second pass: reph with conjuncts, vowel/halant swaps, pre-kar -> post-kar, nukta
+  i = 0;
+  while (i < str.length) {
+    if (
+      i < str.length - 1 &&
+      str[i] === "র" &&
+      isBanglaHalant(str[i + 1]) &&
+      !isBanglaHalant(str[i - 1] ?? "") &&
+      isBanglaHalant(str[i + 2] ?? "")
+    ) {
+      let j = 1;
+      while (true) {
+        if (i - j < 0) break;
+        if (
+          isBanglaBanjonborno(str[i - j]) &&
+          isBanglaHalant(str[i - j - 1] ?? "")
+        ) {
+          j += 2;
+        } else if (j === 1 && isBanglaKar(str[i - j])) {
+          j += 1;
+        } else {
+          break;
+        }
+      }
+      str =
+        str.slice(0, i - j) +
+        str[i] +
+        str[i + 1] +
+        str.slice(i - j, i) +
+        str.slice(i + 2);
+      i += 1;
+      continue;
+    }
 
-  result = result.replace(
-    /(র্[\u0995-\u09B9\u09DC-\u09DF](?:\u09CD[\u0995-\u09B9\u09DC-\u09DF])*)ো/g,
-    "$1ো"
-  );
+    // Vowel/Nukta + halant + consonant -> halant + consonant + vowel/nukta
+    if (
+      i > 0 &&
+      str[i] === "্" &&
+      (isBanglaKar(str[i - 1]) || isBanglaChandrabindu(str[i - 1])) &&
+      i < str.length - 1
+    ) {
+      str =
+        str.slice(0, i - 1) +
+        str[i] +
+        str[i + 1] +
+        str[i - 1] +
+        str.slice(i + 2);
+    }
 
-  return normalizeBengaliUnicode(result);
+    // র + halant + kar -> kar + র + halant
+    if (
+      i > 0 &&
+      i < str.length - 1 &&
+      str[i] === "্" &&
+      str[i - 1] === "র" &&
+      str[i - 2] !== "্" &&
+      isBanglaKar(str[i + 1])
+    ) {
+      str =
+        str.slice(0, i - 1) +
+        str[i + 1] +
+        str[i - 1] +
+        str[i] +
+        str.slice(i + 2);
+    }
+
+    // Move pre-kar (ি, ে, ৈ) after consonant cluster and combine ে+া=ো, ে+ৗ=ৌ
+    if (
+      i < str.length - 1 &&
+      isBanglaPreKar(str[i]) &&
+      !isSpace(str[i + 1]) &&
+      isBanglaBanjonborno(str[i + 1])
+    ) {
+      let temp = str.slice(0, i);
+      let j = 1;
+      while (i + j < str.length - 1 && isBanglaBanjonborno(str[i + j])) {
+        if (i + j + 1 < str.length && isBanglaHalant(str[i + j + 1])) {
+          j += 2;
+        } else {
+          break;
+        }
+      }
+      temp += str.slice(i + 1, i + j + 1);
+      let l = 0;
+      if (str[i] === "ে" && str[i + j + 1] === "া") {
+        temp += "ো";
+        l = 1;
+      } else if (str[i] === "ে" && str[i + j + 1] === "ৗ") {
+        temp += "ৌ";
+        l = 1;
+      } else {
+        temp += str[i];
+      }
+      temp += str.slice(i + j + l + 1);
+      str = temp;
+      i += j;
+    }
+
+    // Chandrabindu / nukta should be placed after post-kar
+    if (
+      i < str.length - 1 &&
+      isBanglaNukta(str[i]) &&
+      isBanglaPostKar(str[i + 1])
+    ) {
+      str = str.slice(0, i) + str[i + 1] + str[i] + str.slice(i + 2);
+    }
+
+    i += 1;
+  }
+
+  return normalizeBengaliUnicode(str);
 }
 
-// Known Bijoy words that happen to contain only ASCII letters (no high-ANSI markers)
+// Known Bijoy words made strictly of ASCII letters (no high-ANSI markers)
 const KNOWN_BIJOY_WORDS = new Set([
   // Common lowercase Bijoy words
   "me", "gb", "eb", "ab", "cb", "kb", "mb", "bq", "fq", "gq", "hq", "jq", "kq", "mq", "nq",
@@ -345,7 +641,6 @@ const KNOWN_BIJOY_WORDS = new Set([
   "Ges", "Ggb", "GLb", "GKU", "Ask", "esk", "grm", "Drm",
 ]);
 
-// Known 2-letter uppercase English acronyms (excludes Bijoy pairs like WU=ডট, GK=এক, GB=এই)
 const KNOWN_2_LETTER_ACRONYMS = new Set([
   "AI", "UI", "UX", "HD", "OK", "TV", "PC", "OS", "IP", "ID", "HR", "PR", "IT", "CS",
   "DB", "QA", "CV", "PM", "AM", "US", "UK", "UN", "EU", "BD", "KB", "MB", "GB", "TB",
@@ -355,46 +650,45 @@ const KNOWN_2_LETTER_ACRONYMS = new Set([
 
 function hasImpossibleBijoyEnglishPattern(core: string): boolean {
   const lower = core.toLowerCase();
-  // Bijoy 'w' (ি) is a pre-base kar and NEVER ends a word (e.g., slow, show, view, window, new, now)
-  if (/w$/.test(lower)) return true;
-  // Bijoy 'y' (ু) NEVER starts a word (e.g., you, your, yes, year)
-  if (/^y/.test(lower)) return true;
-  // Bijoy 'r' (ৎ) and 't' (ঃ) NEVER precede English vowels a/e/i/o/u/y
-  if (/[rt][aeiouy]/.test(lower)) return true;
-  // Bijoy 'u' (ঁ) NEVER precedes a consonant/vowel at word start
-  if (/^[^vwxyA]*u/.test(core)) return true;
-  // Common English vowel/consonant clusters absent in Bijoy ASCII
-  if (/(oo|ee|ea|ou|au|ai|ie|ei|ui|io|ia|oa|ck|qu|wh|ing|tion|sion|ment|ness|able|ible|ous|ful|less)/.test(lower)) {
+  if (/w$/.test(lower)) return true; // Bijoy 'w' (ি) never ends a word
+  if (/^y/.test(lower)) return true; // Bijoy 'y' (ু) never starts a word
+  if (/[rt][aeiouy]/.test(lower)) return true; // ৎ/ঃ never precede vowels
+  if (/^[^vwxyA]*u/.test(core)) return true; // ঁ without preceding vowel/kar
+  if (
+    /(oo|ee|ea|ou|au|ai|ie|ei|ui|io|ia|oa|ck|qu|wh|ing|tion|sion|ment|ness|able|ible|ous|ful|less)/.test(
+      lower
+    )
+  ) {
     return true;
   }
-  // English 'x' after vowel at end or before t/p/c/a (box, fix, flex, index, pixel, export, extra, text)
   if (/[aeiou]x($|[tpca])/.test(lower)) return true;
-  // Lowercase words starting with 'w' followed by English vowel/r/h (word, web, with, work, way, write)
   if (/^w[oaeurh]/.test(lower)) return true;
   return false;
 }
 
 function isLikelyEnglishToken(token: string): boolean {
+  // Standalone symbols, bullets, dashes stay untouched when preserveEnglish is on
+  if (/^[\u2013\u2014\u2022\u25E6\u25AA\u25CF\u2023·-]+$/.test(token)) {
+    return true;
+  }
+
   // Never skip tokens that contain any high-ANSI Bijoy marker or Bijoy symbols (&, _, `, ~, |)
   if (BIJOY_MARKER_REGEX.test(token) || /[&_`~|]/.test(token)) {
     return false;
   }
 
-  // Strip surrounding standard ASCII punctuation to inspect core word
   const core = token.replace(/^[("'[{<.,;:!?]+|[)"'\]}>.,;:!?]+$/g, "");
   if (!core) return false;
 
-  // URLs, emails, paths
   if (/^(https?:\/\/|www\.)/i.test(core) || core.includes("@") || core.includes("/")) {
     return true;
   }
 
-  // Must be pure ASCII letters/digits/hyphens
   if (!/^[A-Za-z0-9-]+$/.test(core)) {
     return false;
   }
 
-  // Pure numeric tokens (e.g. 2026) in Bijoy convert to Bengali digits (২০২৬)
+  // Pure numbers (2026) convert to Bengali digits (২০২৬)
   if (/^[0-9]+$/.test(core)) {
     return false;
   }
@@ -409,37 +703,30 @@ function isLikelyEnglishToken(token: string): boolean {
     return true;
   }
 
-  // Known Bijoy words (case-sensitive) should always convert to Bengali
   if (KNOWN_BIJOY_WORDS.has(core)) {
     return false;
   }
 
-  // 2-letter ALL-CAPS: only preserve recognized English acronyms (keeps Bijoy WU, GK, GB as Bengali)
   if (/^[A-Z]{2}$/.test(core)) {
     return KNOWN_2_LETTER_ACRONYMS.has(core);
   }
 
-  // 3+ ALL-CAPS letters (PDF, DOCX, ANSI, RGB, CPU, FPS, OCR, HTML, JSON)
   if (/^[A-Z]{3,}$/.test(core)) {
     return true;
   }
 
-  // Any word starting with Bijoy post-markers / impossibles (o, p, q, r, s, t, u, v, x, y, z) followed by a letter
   if (/^[o-vx-zO-VX-Z][A-Za-z]+$/.test(core)) {
     return true;
   }
 
-  // Impossible-in-Bijoy English patterns (e.g. slow, view, window, text, blur, screen, export, you)
   if (core.length >= 2 && hasImpossibleBijoyEnglishPattern(core)) {
     return true;
   }
 
-  // Title-cased English words (e.g. Google, Docs, Blur, Zoom, Pan, Child, Ground)
   if (/^[A-Z][a-z]{2,}$/.test(core) && /[aeiouy]/.test(core.slice(1)) && !/[vwxy]/.test(core)) {
     return true;
   }
 
-  // Pure lowercase English words (>= 3 chars) with NO Bijoy vowel markers (v, w, x, y, z)
   if (/^[a-z]{3,}$/.test(core) && !/[vwxyz]/.test(core)) {
     return true;
   }
@@ -448,13 +735,21 @@ function isLikelyEnglishToken(token: string): boolean {
 }
 
 function convertBijoySegment(segment: string): string {
-  if (segment === "·") return segment;
-  let remaining = segment;
+  if (!segment || segment === "·") return segment;
+  let text = segment;
+
+  for (const [k, v] of BIJOY_PRE_REPLACEMENTS) {
+    if (text.includes(k)) {
+      text = text.split(k).join(v);
+    }
+  }
+
+  let remaining = text;
   let converted = "";
 
   while (remaining.length > 0) {
     let matched = false;
-    for (const [key, val] of BIJOY_TO_UNICODE_MAP) {
+    for (const [key, val] of BIJOY_TO_UNICODE_ENTRIES) {
       if (remaining.startsWith(key)) {
         converted += val;
         remaining = remaining.slice(key.length);
@@ -468,7 +763,7 @@ function convertBijoySegment(segment: string): string {
     }
   }
 
-  return reorderBijoyToUnicodeClusters(converted);
+  return rearrangeBijoyToUnicode(converted);
 }
 
 export function convertBijoyToUnicode(
@@ -484,92 +779,184 @@ export function convertBijoyToUnicode(
     return convertBijoySegment(cleanedInput);
   }
 
-  // Split by whitespace so English words/tokens stay 100% untouched
   const parts = cleanedInput.split(/(\s+)/);
-  const mapped = parts.map((part) => {
-    if (!part || /^\s+$/.test(part)) return part;
-    if (isLikelyEnglishToken(part)) {
-      return part;
-    }
-    return convertBijoySegment(part);
-  });
-
-  return mapped.join("");
+  return parts
+    .map((part) => {
+      if (!part || /^\s+$/.test(part)) return part;
+      if (isLikelyEnglishToken(part)) return part;
+      return convertBijoySegment(part);
+    })
+    .join("");
 }
 
-// Longest-first Unicode -> Bijoy (SutonnyMJ ANSI) replacement table
-const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
-  // র‍্য (r + ZWJ + j-fala)
-  ["র\u200D্য", "i¨"],
+// ============================================================================
+// 2. CANONICAL UNICODE BENGALI -> BIJOY (SutonnyMJ ANSI) ENGINE
+// ============================================================================
 
-  // Multi-consonant & special conjunct ligatures
+/**
+ * Longest-first canonical Avro/Bijoy SutonnyMJ Unicode -> ANSI map.
+ * Note: Exact ANSI codepoints for SutonnyMJ.ttf:
+ * - ল্ড -> ì, ন্ন -> bœ, রু -> i“, রূ -> iƒ, শু -> ï, গু -> ¸, হু -> û
+ * - ন্ড -> Û, ন্ট -> ›U, ন্ত -> š—, ন্ত্র -> š¿, ন্ধ -> Ü
+ * - স্ক্র -> ¯Œ, ক্ষ -> ¶, জ্ঞ -> Á, চ্ছ -> ”Q, ণ্ড -> Ê, ঙ্ক -> ¼, ক্স -> ·
+ */
+const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
+  // Multi-consonant clusters & special r+j-fala forms (longest first)
+  ["র\u200D্য", "i¨"], // র‍্য (ZWJ)
+  ["র\u200C্য", "i¨"], // র‌্য (ZWNJ)
+  ["্র্য", "ª¨"],
+  ["চ্ছ্ব", "”Q¡"],
   ["ক্ষ্ম", "¶¥"],
-  ["ক্ষ", "¶"],
-  ["জ্ঞ", "Á"],
+  ["ষ্ক্র", "®Œ"],
+  ["স্ক্র", "¯Œ"],
+  ["ম্ভ্র", "¤£"],
+  ["ন্ত্ব", "š—¡"],
+  ["স্ত্ব", "¯—¡"],
+  ["জ্জ্ব", "¾¡"],
+  ["গ্রু", "Mªy"],
+  ["দ্রু", "`ª“"],
+  ["ভ্রু", "å“"],
+  ["ঙ্ক", "¼"],
+  ["ঙ্ক্ষ", "•¶"],
+  ["ঙ্খ", "•L"],
+  ["ঙ্গ", "½"],
+  ["ঙ্ঘ", "•N"],
+  ["চ্চ", "”P"],
+  ["চ্ছ", "”Q"],
+  ["চ্ঞ", "”T"],
+  ["জ্জ", "¾"],
   ["জ্ঝ", "À"],
-  ["জ্ব", "Â"],
-  ["ঞ্চ", "Ã"],
-  ["ঞ্ছ", "Ä"],
-  ["ঞ্জ", "Å"],
-  ["ঞ্ঝ", "Æ"],
-  ["ট্ট", "Ç"],
-  ["ড্ড", "È"],
-  ["ণ্ট", "É"],
-  ["ণ্ঠ", "Ê"],
+  ["জ্ঞ", "Á"],
+  ["জ্ব", "R¡"],
+  ["ঞ্চ", "Â"],
+  ["ঞ্ছ", "Ã"],
+  ["ঞ্জ", "Ä"],
+  ["ঞ্ঝ", "Å"],
+  ["ট্ট", "Æ"],
+  ["ট্ব", "U¡"],
+  ["ট্ম", "U¥"],
+  ["ড্ড", "Ç"],
+  ["ণ্ট", "È"],
+  ["ণ্ঠ", "É"],
+  ["ণ্ড", "Ê"],
+  ["ণ্ব", "Y^"],
   ["ত্ত", "Ë"],
-  ["ণ্ড", "Ì"],
+  ["ত্ত্ব", "Ë¡"],
+  ["ত্থ", "Ì"],
+  ["ত্ন", "Zœ"],
+  ["ত্ম", "Z¥"],
+  ["ত্ব", "Z¡"],
   ["ত্র", "Î"],
+  ["থ্ব", "_¡"],
+  ["দ্গ", "˜M"],
+  ["দ্ঘ", "˜N"],
   ["দ্দ", "Ï"],
   ["দ্ধ", "×"],
   ["দ্ব", "Ø"],
+  ["দ্ভ", "™¢"],
   ["দ্ম", "Ù"],
-  ["ধ্ব", "Ú"],
-  ["ন্ন", "Û"],
-  ["ন্ত", "šÍ"],
+  ["ধ্ব", "aŸ"],
+  ["ধ্ম", "a¥"],
+  ["ন্ট", "›U"],
+  ["ন্ঠ", "Ú"],
+  ["ন্ড", "Û"],
+  ["ন্ত্র", "š¿"],
+  ["ন্তু", "š‘"],
+  ["ন্ত", "š—"],
   ["ন্থ", "š’"],
-  ["ন্ট", "šU"],
-  ["ন্ড", "šW"],
+  ["ন্দ্ব", "›Ø"],
   ["ন্দ", "›`"],
-  ["ন্ধ", "›a"],
-  ["স্ত", "¯Í"],
-  ["স্থ", "¯’"],
+  ["ন্ধ", "Ü"],
+  ["ন্ন", "bœ"],
+  ["ন্ব", "š^"],
+  ["ন্ম", "b¥"],
+  ["ন্স", "Ý"],
+  ["প্ট", "Þ"],
+  ["প্ত", "ß"],
+  ["প্ন", "cœ"],
+  ["প্প", "à"],
+  ["প্ল", "c­"],
+  ["প্স", "á"],
+  ["ফ্ল", "d¬"],
+  ["ব্জ", "â"],
+  ["ব্দ", "ã"],
+  ["ব্ধ", "ä"],
+  ["ব্ব", "eŸ"],
+  ["ব্ল", "e­"],
+  ["ভ্র", "å"],
+  ["ম্ন", "gœ"],
+  ["ম্প", "¤ú"],
+  ["ম্ফ", "ç"],
+  ["ম্ব", "¤^"],
+  ["ম্ভ", "¤¢"],
+  ["ম্ম", "¤§"],
+  ["ম্ল", "¤­"],
+  ["ল্ক", "é"],
+  ["ল্গ", "ê"],
+  ["ল্ট", "ë"],
+  ["ল্ড", "ì"],
+  ["ল্প", "í"],
+  ["ল্ফ", "î"],
+  ["ল্ব", "j¦"],
+  ["ল্ম", "j¥"],
+  ["ল্ল", "jø"],
+  ["শ্চ", "ð"],
+  ["শ্ছ", "ñ"],
+  ["শ্ন", "kœ"],
+  ["শ্ব", "k¦"],
+  ["শ্ম", "k¥"],
+  ["শ্ল", "kø"],
+  ["ষ্ক", "®‹"],
+  ["ষ্ট", "ó"],
+  ["ষ্ঠ", "ô"],
+  ["ষ্ণ", "ò"],
+  ["ষ্প", "®ú"],
+  ["ষ্ফ", "õ"],
+  ["ষ্ম", "®§"],
   ["স্ক", "¯‹"],
+  ["স্ট", "÷"],
+  ["স্খ", "ö"],
+  ["স্ত্র", "¯¿"],
+  ["স্তু", "¯‘"],
+  ["স্ত", "¯—"],
+  ["স্থ", "¯’"],
+  ["স্ন", "mœ"],
   ["স্প", "¯ú"],
+  ["স্ফ", "ù"],
   ["স্ব", "¯^"],
-  ["শ্র", "kª"],
-  ["হ্ম", "n¥"],
-  ["গ্ধ", "¸"],
-  ["গ্ন", "¹"],
-  ["ঙ্ক", "º"],
-  ["ঙ্খ", "¼"],
-  ["ঙ্গ", "½"],
-  ["জ্জ্ব", "¿"],
-  ["জ্জ", "¾"],
+  ["স্ম", "¯§"],
+  ["স্ল", "¯­"],
+  ["হ্ণ", "nè"],
+  ["হ্ন", "ý"],
+  ["হ্ম", "þ"],
+  ["হ্ল", "n¬"],
+  ["হৃ", "ü"],
+  ["ক্ক", "°"],
+  ["ক্ট", "±"],
   ["ক্ত", "³"],
+  ["ক্ব", "K¡"],
   ["ক্র", "µ"],
+  ["ক্ল", "K¬"],
+  ["ক্ষ", "¶"],
   ["ক্স", "·"],
-  ["ক্ট", "Œ"],
-  ["ভ্র", "ç"],
-  ["ল্ক", "î"],
-  ["ল্গ", "ï"],
-  ["ল্ট", "ð"],
-  ["ল্ড", "ñ"],
-  ["ল্প", "ò"],
-  ["ল্ল", "ó"],
-  ["শ্চ", "ô"],
-  ["শ্ছ", "õ"],
-  ["ষ্ণ", "ö"],
-  ["ষ্ট", "÷"],
-  ["ষ্ঠ", "ø"],
+  ["গ্ধ", "»"],
+  ["গ্ন", "Mœ"],
+  ["গ্ম", "M¥"],
+  ["গ্ল", "M­"],
 
-  // Fala forms (must precede generic hasanta)
-  ["্র", "Ö"],
+  // Consonant + u/U special SutonnyMJ ligatures (must precede base consonant + ু)
+  ["গু", "¸"],
+  ["রু", "i“"],
+  ["রূ", "iƒ"],
+  ["শু", "ï"],
+  ["হু", "û"],
+
+  // Reph & Fala forms
+  ["র্", "©"],
+  ["্র", "«"],
   ["্য", "¨"],
-  ["্ব", "¡"],
-  ["্ম", "¥"],
-  ["্ল", "¬"],
 
-  // Independent vowels
+  // Independent Vowels
   ["আ", "Av"],
   ["অ", "A"],
   ["ই", "B"],
@@ -623,19 +1010,20 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ঃ", "t"],
   ["ঁ", "u"],
 
-  // Vowel signs & hasanta
+  // Vowel Signs & Hasanta
   ["া", "v"],
   ["ি", "w"],
   ["ী", "x"],
   ["ু", "y"],
   ["ূ", "~"],
   ["ৃ", "„"],
-  ["ে", "†"],
-  ["ৈ", "ˆ"],
+  ["ে", "‡"],
+  ["ৈ", "‰"],
   ["ৗ", "Š"],
   ["্", "&"],
 
-  // Punctuation & Numerals
+  // Bengali Punctuation & Digits (English letters A-Z, a-z and ASCII 0-9 stay untouched)
+  ["॥", "\\\\"],
   ["।", "|"],
   ["০", "0"],
   ["১", "1"],
@@ -649,112 +1037,121 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["৯", "9"],
 ];
 
-const POST_BASE_NON_PRE_KARS = new Set(["া", "ী", "ু", "ূ", "ৃ", "ৗ"]);
-
 /**
- * Normalize punctuation & bullets before SutonnyMJ encoding so dashes (—, –) and bullets (•, ◦)
- * never collide with Windows-1252 glyphs inside SutonnyMJ (which display as ু, ড়, ঙ).
+ * Protect bullets (•, ◦, ▪, ●, ‣) and dashes (—, –) before SutonnyMJ encoding
+ * so they never display as Bengali glyphs (ঙ, ড়, ু, ত্ত) in SutonnyMJ.
+ * Smart quotes map to SutonnyMJ curly quote slots (Ò, Ó, Ô, Õ).
  */
 function sanitizePunctuationForBijoy(text: string): string {
   return text
-    .replace(/[\u2014\u2013]/g, "-") // em-dash & en-dash -> standard hyphen '-'
-    .replace(/[\u2022\u25E6\u25AA\u25CF]/g, "-") // bullets (•, ◦, ▪, ●) -> clean '-'
-    .replace(/[\u201C\u201D]/g, '"') // smart double quotes -> ASCII "
-    .replace(/[\u2018\u2019]/g, "'"); // smart single quotes -> ASCII '
+    .replace(/[\u2014\u2013]/g, "-")
+    .replace(/[\u2022\u25E6\u25AA\u25CF\u2023]/g, "-")
+    .replace(/\u201C/g, "\u00D2") // “ -> Ò
+    .replace(/\u201D/g, "\u00D3") // ” -> Ó
+    .replace(/\u2018/g, "\u00D4") // ‘ -> Ô
+    .replace(/\u2019/g, "\u00D5"); // ’ -> Õ
 }
 
-function reorderUnicodeToBijoyClusters(input: string): string {
-  const cleaned = sanitizePunctuationForBijoy(normalizeBengaliUnicode(input));
+function rearrangeUnicodeToBijoy(input: string): string {
+  let str = sanitizePunctuationForBijoy(normalizeBengaliUnicode(input))
+    .replace(/ো/g, "ো")
+    .replace(/ৌ/g, "ৌ");
 
-  // Move true reph (র্ NOT preceded by hasanta ্) to sit after the consonant/conjunct cluster
-  const rephReordered = cleaned.replace(
-    /(^|[^\u09CD])র্([\u0995-\u09B9\u09DC-\u09DF](?:\u09CD[\u0995-\u09B9\u09DC-\u09DF])*)([\u09C1-\u09C4]*)/g,
-    (_m, lead: string, cluster: string, innerKars: string) => {
-      return `${lead}${cluster}${innerKars}\uE000`;
-    }
-  );
-
-  // Move pre-base kars (ি, ে, ৈ, and the ে part of ো, ৌ) before the consonant/conjunct cluster
-  const chars = Array.from(rephReordered);
-  const out: string[] = [];
-  let i = 0;
-
-  while (i < chars.length) {
-    const ch = chars[i];
-    if (CONSONANT_SET.has(ch)) {
-      let end = i;
-      while (end + 1 < chars.length) {
-        if (chars[end + 1] === "্" && end + 2 < chars.length && CONSONANT_SET.has(chars[end + 2])) {
-          end += 2;
+  let barrier = 0;
+  for (let i = 0; i < str.length; i++) {
+    // Move pre-kar (ি, ে, ৈ) before its consonant cluster
+    if (isBanglaPreKar(str[i])) {
+      let j = 1;
+      while (i - j >= 0 && isJoinableConsonant(str[i - j])) {
+        if (i - j <= barrier) break;
+        if (i - j - 1 >= 0 && isBanglaHalant(str[i - j - 1])) {
+          // Keep j-fala/r-fala/conjunct together; allow ZWJ in র‍্য
+          j += 2;
         } else if (
-          chars[end + 1] === "\u200D" &&
-          end + 3 < chars.length &&
-          chars[end + 2] === "্" &&
-          CONSONANT_SET.has(chars[end + 3])
+          i - j - 2 >= 0 &&
+          (str[i - j - 1] === "\u200D" || str[i - j - 1] === "\u200C") &&
+          str[i - j - 2] === "র"
         ) {
-          end += 3;
+          j += 2;
+          break;
         } else {
           break;
         }
       }
-
-      let postIdx = end + 1;
-      const hasRephMarker = postIdx < chars.length && chars[postIdx] === "\uE000";
-      if (hasRephMarker) {
-        postIdx++;
+      // Also handle র‍্য where র + ZWJ + ্ + য precedes pre-kar
+      if (
+        i - j - 2 >= 0 &&
+        isBanglaHalant(str[i - j - 1]) &&
+        (str[i - j - 2] === "\u200D" || str[i - j - 2] === "\u200C") &&
+        i - j - 3 >= 0 &&
+        str[i - j - 3] === "র"
+      ) {
+        j += 3;
       }
 
-      const next = postIdx < chars.length ? chars[postIdx] : "";
-      if (next === "ি" || next === "ে" || next === "ৈ") {
-        out.push(next);
-        for (let j = i; j <= end; j++) out.push(chars[j]);
-        if (hasRephMarker) out.push("\uE000");
-        i = postIdx + 1;
-      } else if (next === "ো") {
-        out.push("ে");
-        for (let j = i; j <= end; j++) out.push(chars[j]);
-        if (hasRephMarker) out.push("\uE000");
-        out.push("া");
-        i = postIdx + 1;
-      } else if (next === "ৌ") {
-        out.push("ে");
-        for (let j = i; j <= end; j++) out.push(chars[j]);
-        if (hasRephMarker) out.push("\uE000");
-        out.push("ৗ");
-        i = postIdx + 1;
-      } else {
-        for (let j = i; j <= end; j++) out.push(chars[j]);
-        if (hasRephMarker) out.push("\uE000");
-        if (POST_BASE_NON_PRE_KARS.has(next)) {
-          out.push(next);
-          i = postIdx + 1;
+      const temp =
+        str.slice(0, i - j) +
+        str[i] +
+        str.slice(i - j, i) +
+        str.slice(i + 1);
+      str = temp;
+      barrier = i + 1;
+      continue;
+    }
+
+    // Move Reph (র + ্, NOT preceded by ্ or ZWJ/ZWNJ) to after target cluster + any pre-kar
+    if (
+      i > 0 &&
+      i < str.length - 1 &&
+      isBanglaHalant(str[i]) &&
+      str[i - 1] === "র" &&
+      !isBanglaHalant(str[i - 2] ?? "") &&
+      str[i - 2] !== "\u200D" &&
+      str[i - 2] !== "\u200C"
+    ) {
+      let j = 1;
+      let foundPreKar = 0;
+      while (i + j < str.length) {
+        if (
+          isJoinableConsonant(str[i + j]) &&
+          isBanglaHalant(str[i + j + 1] ?? "")
+        ) {
+          j += 2;
+        } else if (
+          isJoinableConsonant(str[i + j]) &&
+          isBanglaPreKar(str[i + j + 1] ?? "")
+        ) {
+          foundPreKar = 1;
+          break;
         } else {
-          i = hasRephMarker ? postIdx : end + 1;
+          break;
         }
       }
-    } else {
-      out.push(ch);
-      i++;
+      const temp =
+        str.slice(0, i - 1) +
+        str.slice(i + j + 1, i + j + foundPreKar + 1) +
+        str.slice(i + 1, i + j + 1) +
+        str[i - 1] +
+        str[i] +
+        str.slice(i + j + foundPreKar + 1);
+      str = temp;
+      i += j + foundPreKar;
+      barrier = i + 1;
+      continue;
     }
   }
 
-  return out.join("");
+  return str;
 }
 
 export function convertUnicodeToBijoy(unicodeText: string): string {
   if (!unicodeText) return "";
 
-  const reordered = reorderUnicodeToBijoyClusters(unicodeText);
-  let remaining = reordered;
+  const rearranged = rearrangeUnicodeToBijoy(unicodeText);
+  let remaining = rearranged;
   let output = "";
 
   while (remaining.length > 0) {
-    if (remaining[0] === "\uE000") {
-      output += "©";
-      remaining = remaining.slice(1);
-      continue;
-    }
-
     let matched = false;
     for (const [uni, bijoy] of UNICODE_TO_BIJOY_MAP) {
       if (remaining.startsWith(uni)) {
@@ -764,9 +1161,7 @@ export function convertUnicodeToBijoy(unicodeText: string): string {
         break;
       }
     }
-
     if (!matched) {
-      // English letters A-Z, a-z, 0-9, spaces, and standard ASCII punctuation pass through untouched
       output += remaining[0];
       remaining = remaining.slice(1);
     }
@@ -775,33 +1170,25 @@ export function convertUnicodeToBijoy(unicodeText: string): string {
   return output;
 }
 
-/**
- * Fix decomposed Bengali characters (য়, ড়, ঢ়), split vowel signs (ে+া -> ো, ে+ৗ -> ৌ),
- * and invisible clutter in Unicode Bengali text.
- */
+// ============================================================================
+// 3. BENGALI TEXT UTILITIES
+// ============================================================================
+
 export function normalizeBengaliText(text: string): string {
-  if (!text) return "";
   return normalizeBengaliUnicode(text);
 }
 
-/**
- * Replace accidental pipe characters '|' or double-pipe with proper Bengali দাঁড়ি (।),
- * and tidy spacing before punctuation.
- */
 export function fixBengaliPunctuation(text: string): string {
   if (!text) return "";
   return text
-    .replace(/\|\|/g, "॥")
-    .replace(/\|/g, "।")
-    .replace(/\s+([।,;:?!])/g, "$1");
+    .replace(/([\u0980-\u09FF\s])\|/g, "$1।")
+    .replace(/\|(?=\s|$)/g, "।")
+    .replace(/([\u0980-\u09FF])\s+([,।?!;:])/g, "$1$2");
 }
 
-/**
- * Clean extra spaces, trailing spaces per line, and collapse 3+ blank lines to 2.
- */
 export function cleanBengaliWhitespace(text: string): string {
   if (!text) return "";
-  return stripInvisibleCharacters(text)
+  return text
     .replace(/\r\n/g, "\n")
     .split("\n")
     .map((line) => line.replace(/[ \t]+/g, " ").trim())
@@ -810,20 +1197,23 @@ export function cleanBengaliWhitespace(text: string): string {
     .trim();
 }
 
-const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-
 export function convertEnglishToBengaliDigits(text: string): string {
-  return text.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)] ?? d);
+  const map: Record<string, string> = {
+    "0": "০", "1": "১", "2": "২", "3": "৩", "4": "৪",
+    "5": "৫", "6": "৬", "7": "৭", "8": "৮", "9": "৯",
+  };
+  return text.replace(/[0-9]/g, (d) => map[d] ?? d);
 }
 
 export function convertBengaliToEnglishDigits(text: string): string {
-  return text.replace(/[০-৯]/g, (ch) => {
-    const idx = BN_DIGITS.indexOf(ch);
-    return idx >= 0 ? String(idx) : ch;
-  });
+  const map: Record<string, string> = {
+    "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4",
+    "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9",
+  };
+  return text.replace(/[০-৯]/g, (d) => map[d] ?? d);
 }
 
-export interface TextStatistics {
+export interface TextStats {
   chars: number;
   charsNoSpaces: number;
   words: number;
@@ -832,25 +1222,21 @@ export interface TextStatistics {
   bengaliChars: number;
 }
 
-export function computeTextStats(text: string): TextStatistics {
+export function computeTextStats(text: string): TextStats {
   if (!text) {
-    return {
-      chars: 0,
-      charsNoSpaces: 0,
-      words: 0,
-      lines: 0,
-      paragraphs: 0,
-      bengaliChars: 0,
-    };
+    return { chars: 0, charsNoSpaces: 0, words: 0, lines: 0, paragraphs: 0, bengaliChars: 0 };
   }
   const trimmed = text.trim();
-  const normalizedLines = text.replace(/\r\n/g, "\n");
+  const words = trimmed ? trimmed.split(/\s+/).length : 0;
+  const lines = text.split(/\r?\n/).length;
+  const paragraphs = trimmed ? trimmed.split(/\n{2,}/).filter(Boolean).length : 0;
+  const bengaliChars = (text.match(/[\u0980-\u09FF]/g) ?? []).length;
   return {
     chars: text.length,
     charsNoSpaces: text.replace(/\s/g, "").length,
-    words: trimmed ? trimmed.split(/\s+/).length : 0,
-    lines: text ? normalizedLines.split("\n").length : 0,
-    paragraphs: trimmed ? trimmed.split(/\n{2,}/).filter((p) => p.trim()).length : 0,
-    bengaliChars: text.match(/[\u0980-\u09FF]/g)?.length ?? 0,
+    words,
+    lines,
+    paragraphs,
+    bengaliChars,
   };
 }
