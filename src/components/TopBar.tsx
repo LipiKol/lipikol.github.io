@@ -1,4 +1,5 @@
 import { Moon, Sun } from "lucide-react";
+import { PWAInstallButton } from "./PWAInstallButton";
 
 export type WorkspaceTab =
   | "home"
@@ -40,8 +41,10 @@ export function TopBar({
           />
         </a>
 
-        {/* Right: Dark/Light theme toggle */}
-        <div className="flex items-center shrink-0">
+        {/* Right: Install App CTA & Dark/Light theme toggle */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <PWAInstallButton />
+
           <button
             type="button"
             onClick={onToggleTheme}

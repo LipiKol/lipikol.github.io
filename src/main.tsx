@@ -1,7 +1,12 @@
 import { createRoot } from "react-dom/client";
+import { registerSW } from "virtual:pwa-register";
 import App from "./App.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import "./index.css";
+
+if (typeof window !== "undefined") {
+  registerSW({ immediate: true });
+}
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
