@@ -175,115 +175,136 @@ export function UnicodeBijoyConverter() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      {/* Hero Intro & Quick Actions */}
-      <section id="converter-section">
-        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold tracking-wide text-red-700 dark:text-red-400">
-              LipiKol — লিপিকল · Smart Bengali Typography &amp; Live Converter
-            </p>
-            <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50 text-balance">
-              Live Unicode ↔ Bijoy Classic (SutonnyMJ) Converter
-            </h1>
-            <p className="mt-2 font-bengali text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              যেকোনো বক্সে লিখুন বা পেস্ট করুন—অন্য বক্সে সঙ্গে সঙ্গে রূপান্তর হয়ে যাবে। ডান পাশের বিজয় বক্সে সরাসরি{" "}
-              <span className="font-semibold text-red-700 dark:text-red-400">SutonnyMJ</span>{" "}
-              বাংলা প্রিভিউ দেখা যায় এবং কপি বা ডাউনলোড করলে আসল Bijoy ANSI কোড পাওয়া যায়।
-            </p>
-          </div>
+    <div className="pb-10">
+      {/* Compact Deep Red Gradient Hero Banner with Smooth Bottom Wave */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#880808] via-[#b91c1c] to-[#dc2626] text-white dark:from-[#450707] dark:via-[#6b1010] dark:to-[#8f1616]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.14),transparent_55%)]"
+        />
+        <div className="relative mx-auto max-w-[1440px] px-4 pt-5 pb-12 sm:px-6 sm:pt-6 sm:pb-14 lg:px-8">
+          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-3xl">
+              <p className="text-xs font-semibold tracking-wide text-red-100/90">
+                LipiKol — লিপিকল · Smart Bengali Typography &amp; Live Converter
+              </p>
+              <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-white sm:text-2xl text-balance">
+                Live Unicode ↔ Bijoy Classic (SutonnyMJ) Converter
+              </h1>
+              <p className="mt-1 font-bengali text-xs sm:text-sm leading-relaxed text-red-50/90">
+                যেকোনো বক্সে লিখুন বা পেস্ট করুন—অন্য বক্সে সঙ্গে সঙ্গে রূপান্তর হবে। ডান পাশের বক্সে সরাসরি{" "}
+                <span className="font-semibold text-white">SutonnyMJ</span>{" "}
+                বাংলা প্রিভিউ এবং কপি/ডাউনলোডে আসল Bijoy ANSI কোড পাবেন।
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-red-300 hover:bg-red-50/50 hover:text-red-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
-            >
-              <FileText className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
-              <span>নমুনা দেখুন · Load Sample</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={!hasAnyText}
-              onClick={() => handleClearAll()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-red-300 hover:bg-red-50/50 hover:text-red-700 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
-            >
-              <Trash2 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-              <span>সব মুছুন · Clear All</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Options Bar (No Mode Tabs — Both Editors Always Live) */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-            <Info className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
-            <span className="font-bengali">
-              ইংরেজি, সংখ্যা, লিংক/ইমেইল, আরবি ও অন্য ভাষার লেখা রূপান্তরের সময় অক্ষত থাকে।
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={preserveEnglish}
-                onChange={(e) => handleTogglePreserveEnglish(e.target.checked)}
-                className="rounded border-slate-300 accent-red-600 text-red-600 focus:ring-red-600"
-              />
-              <span>Keep English &amp; Other Languages</span>
-            </label>
-
-            <div className="flex items-center gap-1.5">
-              <label
-                htmlFor="converter-docx-font"
-                className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap"
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleLoadSample}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-red-700 shadow-sm hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Unicode DOCX Font:
-              </label>
-              <select
-                id="converter-docx-font"
-                value={docxFont}
-                onChange={(e) => setDocxFont(e.target.value as DocxFontOption)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-red-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                <FileText className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                <span>নমুনা দেখুন · Load Sample</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!hasAnyText}
+                onClick={() => handleClearAll()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-xs font-medium text-white hover:bg-white/20 disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <option value="Kalpurush">Kalpurush</option>
-                <option value="Nikosh">Nikosh</option>
-                <option value="SolaimanLipi">SolaimanLipi</option>
-                <option value="Noto Sans Bengali">Noto Sans Bengali</option>
-                <option value="Vrinda">Vrinda</option>
-              </select>
+                <Trash2 className="h-3.5 w-3.5 text-white/90" aria-hidden="true" />
+                <span>সব মুছুন · Clear All</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Dual Live Bidirectional Converter Boxes */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
-          {/* Box 1: Unicode */}
-          <section className="flex flex-col rounded-xl border border-slate-200 bg-white transition-colors focus-within:border-red-500/70 focus-within:ring-2 focus-within:ring-red-500/15 dark:border-slate-800 dark:bg-slate-900 dark:focus-within:border-red-500/60 dark:focus-within:ring-red-500/15">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-              <div>
-                <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Unicode · ইউনিকোড
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  এখানে লিখুন বা পেস্ট করুন — পাশে সাথে সাথে Bijoy-এ রূপান্তর হবে
-                </p>
-              </div>
-              <span className="font-mono-tabular text-xs text-slate-500 dark:text-slate-400">
-                {unicodeStats.words} words · {unicodeStats.chars} chars
+        {/* Gentle Wave Transition into Workspace Canvas */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 48"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute bottom-0 left-0 h-7 w-full sm:h-9 fill-slate-50 dark:fill-slate-950"
+        >
+          <path d="M0,18 C320,46 680,2 1060,26 C1250,38 1365,30 1440,16 L1440,48 L0,48 Z" />
+        </svg>
+      </div>
+
+      {/* Main Content Container Pulled Slightly Upward for Immediate Above-the-Fold Access */}
+      <div className="relative z-10 mx-auto -mt-6 max-w-[1440px] px-4 sm:-mt-8 sm:px-6 lg:px-8 space-y-7">
+        {/* Dual Converter Workspace */}
+        <section id="converter-section" className="space-y-4">
+          {/* Options Bar (No Mode Tabs — Both Editors Always Live) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.5)]">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <Info className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+              <span className="font-bengali">
+                ইংরেজি, সংখ্যা, লিংক/ইমেইল, আরবি ও অন্য ভাষার লেখা রূপান্তরের সময় অক্ষত থাকে।
               </span>
             </div>
 
-            <textarea
-              ref={unicodeTextareaRef}
-              value={unicodeText}
-              onChange={(e) => handleUnicodeChange(e.target.value)}
-              spellCheck={false}
-              placeholder="এখানে ইউনিকোড বাংলা লিখুন বা পেস্ট করুন..."
-              className="font-bengali min-h-[340px] w-full flex-1 resize-y bg-white p-4 text-[15px] leading-[1.8] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-slate-100"
-            />
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={preserveEnglish}
+                  onChange={(e) => handleTogglePreserveEnglish(e.target.checked)}
+                  className="rounded border-slate-300 accent-red-600 text-red-600 focus:ring-red-600"
+                />
+                <span>Keep English &amp; Other Languages</span>
+              </label>
+
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor="converter-docx-font"
+                  className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap"
+                >
+                  Unicode DOCX Font:
+                </label>
+                <select
+                  id="converter-docx-font"
+                  value={docxFont}
+                  onChange={(e) => setDocxFont(e.target.value as DocxFontOption)}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-red-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                >
+                  <option value="Kalpurush">Kalpurush</option>
+                  <option value="Nikosh">Nikosh</option>
+                  <option value="SolaimanLipi">SolaimanLipi</option>
+                  <option value="Noto Sans Bengali">Noto Sans Bengali</option>
+                  <option value="Vrinda">Vrinda</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Dual Live Bidirectional Converter Boxes */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
+            {/* Box 1: Unicode */}
+            <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white shadow-[0_12px_30px_-12px_rgba(15,23,42,0.1)] transition-colors focus-within:border-red-500/70 focus-within:ring-2 focus-within:ring-red-500/15 dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)] dark:focus-within:border-red-500/60 dark:focus-within:ring-red-500/15">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+                <div>
+                  <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Unicode · ইউনিকোড
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    এখানে লিখুন বা পেস্ট করুন — পাশে সাথে সাথে Bijoy-এ রূপান্তর হবে
+                  </p>
+                </div>
+                <span className="font-mono-tabular text-xs text-slate-500 dark:text-slate-400">
+                  {unicodeStats.words} words · {unicodeStats.chars} chars
+                </span>
+              </div>
+
+              <textarea
+                ref={unicodeTextareaRef}
+                value={unicodeText}
+                onChange={(e) => handleUnicodeChange(e.target.value)}
+                spellCheck={false}
+                placeholder="এখানে ইউনিকোড বাংলা লিখুন বা পেস্ট করুন..."
+                className="font-bengali min-h-[300px] sm:min-h-[320px] w-full flex-1 resize-y bg-white p-4 text-[15px] leading-[1.8] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-slate-100"
+              />
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-200 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-950/80">
               <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -344,7 +365,7 @@ export function UnicodeBijoyConverter() {
           </section>
 
           {/* Box 2: Bijoy Classic (SutonnyMJ) */}
-          <section className="flex flex-col rounded-xl border border-slate-200 bg-white transition-colors focus-within:border-red-500/70 focus-within:ring-2 focus-within:ring-red-500/15 dark:border-slate-800 dark:bg-slate-900 dark:focus-within:border-red-500/60 dark:focus-within:ring-red-500/15">
+          <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white shadow-[0_12px_30px_-12px_rgba(15,23,42,0.1)] transition-colors focus-within:border-red-500/70 focus-within:ring-2 focus-within:ring-red-500/15 dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)] dark:focus-within:border-red-500/60 dark:focus-within:ring-red-500/15">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
               <div>
                 <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -399,7 +420,7 @@ export function UnicodeBijoyConverter() {
               onChange={(e) => handleBijoyChange(e.target.value)}
               spellCheck={false}
               placeholder="এখানে Bijoy (SutonnyMJ) টেক্সট পেস্ট করুন অথবা ইউনিকোড বক্সে লিখুন..."
-              className={`min-h-[340px] w-full flex-1 resize-y bg-slate-50/70 p-4 text-slate-900 focus:outline-none dark:bg-slate-950/60 dark:text-slate-100 ${
+              className={`min-h-[300px] sm:min-h-[320px] w-full flex-1 resize-y bg-slate-50/70 p-4 text-slate-900 focus:outline-none dark:bg-slate-950/60 dark:text-slate-100 ${
                 showBijoyAnsiCode
                   ? "font-mono text-[15px] leading-[1.8]"
                   : "font-sutonnymj text-[19px] leading-[1.75]"
@@ -457,7 +478,7 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!bijoyText.trim() || downloadingTarget === "bijoy"}
                   onClick={() => handleDownloadDocx("bijoy")}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:bg-red-600 dark:hover:bg-red-500"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-red-700 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:bg-red-600 dark:hover:bg-red-500"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Bijoy .DOCX</span>
@@ -465,13 +486,13 @@ export function UnicodeBijoyConverter() {
               </div>
             </div>
           </section>
-        </div>
-      </section>
+          </div>
+        </section>
 
       {/* Bengali Text Utilities & Quick Character Insert */}
       <section
         id="tools-section"
-        className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+        className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
@@ -599,7 +620,7 @@ export function UnicodeBijoyConverter() {
         id="reference-section"
         className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start"
       >
-        <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="lg:col-span-7 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
             <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
               Live Unicode Readability Preview · প্রিন্ট ও ডকুমেন্ট প্রিভিউ
@@ -633,7 +654,7 @@ export function UnicodeBijoyConverter() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="lg:col-span-5 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.08)] space-y-4 dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)]">
           <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
             Font &amp; Usage Guide · ফন্ট নির্দেশিকা
           </h2>
@@ -668,6 +689,7 @@ export function UnicodeBijoyConverter() {
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 }
