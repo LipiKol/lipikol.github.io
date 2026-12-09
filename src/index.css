@@ -25,6 +25,10 @@
     background-color: #090d16;
     color: #f1f5f9;
   }
+
+  ::selection {
+    background-color: rgba(220, 38, 38, 0.16);
+  }
 }
 
 @font-face {

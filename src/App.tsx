@@ -60,7 +60,7 @@ export default function App() {
       <footer className="border-t border-slate-200 bg-white py-4 dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:px-6 lg:px-8 dark:text-slate-400">
           <div className="flex items-center gap-2">
-            <Layers className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+            <Layers className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
             <span className="font-semibold text-slate-700 dark:text-slate-200">
               LipiKol — লিপিকল
             </span>

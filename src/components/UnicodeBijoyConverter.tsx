@@ -180,7 +180,7 @@ export function UnicodeBijoyConverter() {
       <section id="converter-section">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold tracking-wide text-teal-700 dark:text-teal-400">
+            <p className="text-xs font-semibold tracking-wide text-red-700 dark:text-red-400">
               LipiKol — লিপিকল · Smart Bengali Typography &amp; Live Converter
             </p>
             <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50 text-balance">
@@ -188,7 +188,7 @@ export function UnicodeBijoyConverter() {
             </h1>
             <p className="mt-2 font-bengali text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               যেকোনো বক্সে লিখুন বা পেস্ট করুন—অন্য বক্সে সঙ্গে সঙ্গে রূপান্তর হয়ে যাবে। ডান পাশের বিজয় বক্সে সরাসরি{" "}
-              <span className="font-semibold text-slate-800 dark:text-slate-100">SutonnyMJ</span>{" "}
+              <span className="font-semibold text-red-700 dark:text-red-400">SutonnyMJ</span>{" "}
               বাংলা প্রিভিউ দেখা যায় এবং কপি বা ডাউনলোড করলে আসল Bijoy ANSI কোড পাওয়া যায়।
             </p>
           </div>
@@ -197,9 +197,9 @@ export function UnicodeBijoyConverter() {
             <button
               type="button"
               onClick={handleLoadSample}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-red-300 hover:bg-red-50/50 hover:text-red-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
             >
-              <FileText className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+              <FileText className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
               <span>নমুনা দেখুন · Load Sample</span>
             </button>
 
@@ -207,7 +207,7 @@ export function UnicodeBijoyConverter() {
               type="button"
               disabled={!hasAnyText}
               onClick={() => handleClearAll()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-red-300 hover:bg-red-50/50 hover:text-red-700 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
             >
               <Trash2 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
               <span>সব মুছুন · Clear All</span>
@@ -218,7 +218,7 @@ export function UnicodeBijoyConverter() {
         {/* Options Bar (No Mode Tabs — Both Editors Always Live) */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-            <Info className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+            <Info className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
             <span className="font-bengali">
               ইংরেজি, সংখ্যা, লিংক/ইমেইল, আরবি ও অন্য ভাষার লেখা রূপান্তরের সময় অক্ষত থাকে।
             </span>
@@ -230,7 +230,7 @@ export function UnicodeBijoyConverter() {
                 type="checkbox"
                 checked={preserveEnglish}
                 onChange={(e) => handleTogglePreserveEnglish(e.target.checked)}
-                className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                className="rounded border-slate-300 accent-red-600 text-red-600 focus:ring-red-600"
               />
               <span>Keep English &amp; Other Languages</span>
             </label>
@@ -246,7 +246,7 @@ export function UnicodeBijoyConverter() {
                 id="converter-docx-font"
                 value={docxFont}
                 onChange={(e) => setDocxFont(e.target.value as DocxFontOption)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-red-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
                 <option value="Kalpurush">Kalpurush</option>
                 <option value="Nikosh">Nikosh</option>
@@ -261,7 +261,7 @@ export function UnicodeBijoyConverter() {
         {/* Dual Live Bidirectional Converter Boxes */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-stretch">
           {/* Box 1: Unicode */}
-          <section className="flex flex-col rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <section className="flex flex-col rounded-xl border border-slate-200 bg-white transition-colors focus-within:border-red-500/70 focus-within:ring-2 focus-within:ring-red-500/15 dark:border-slate-800 dark:bg-slate-900 dark:focus-within:border-red-500/60 dark:focus-within:ring-red-500/15">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
               <div>
                 <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -295,7 +295,7 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!unicodeText}
                   onClick={() => handleClearAll("unicode")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-red-300 hover:bg-red-50/50 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
                 >
                   <Trash2 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   <span>Clear</span>
@@ -305,7 +305,7 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!unicodeText}
                   onClick={() => handleCopy("unicode")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-red-300 hover:bg-red-50/50 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
                 >
                   {copiedTarget === "unicode" ? (
                     <>
@@ -314,7 +314,7 @@ export function UnicodeBijoyConverter() {
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                      <Copy className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
                       <span>Copy</span>
                     </>
                   )}
@@ -324,9 +324,9 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!unicodeText.trim()}
                   onClick={() => handleDownloadTxt("unicode")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-red-300 hover:bg-red-50/50 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
                 >
-                  <FileDown className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                  <FileDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
                   <span>.txt</span>
                 </button>
 
@@ -334,9 +334,9 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!unicodeText.trim() || downloadingTarget === "unicode"}
                   onClick={() => handleDownloadDocx("unicode")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-red-300 hover:bg-red-50/50 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
                 >
-                  <Download className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                  <Download className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
                   <span>Unicode .DOCX</span>
                 </button>
               </div>
@@ -344,7 +344,7 @@ export function UnicodeBijoyConverter() {
           </section>
 
           {/* Box 2: Bijoy Classic (SutonnyMJ) */}
-          <section className="flex flex-col rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <section className="flex flex-col rounded-xl border border-slate-200 bg-white transition-colors focus-within:border-red-500/70 focus-within:ring-2 focus-within:ring-red-500/15 dark:border-slate-800 dark:bg-slate-900 dark:focus-within:border-red-500/60 dark:focus-within:ring-red-500/15">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
               <div>
                 <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -368,7 +368,7 @@ export function UnicodeBijoyConverter() {
                     onClick={() => setShowBijoyAnsiCode(false)}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       !showBijoyAnsiCode
-                        ? "bg-white text-teal-800 shadow-xs dark:bg-slate-950 dark:text-teal-300"
+                        ? "bg-white text-red-700 shadow-xs dark:bg-slate-950 dark:text-red-400"
                         : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                     }`}
                   >
@@ -379,7 +379,7 @@ export function UnicodeBijoyConverter() {
                     onClick={() => setShowBijoyAnsiCode(true)}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       showBijoyAnsiCode
-                        ? "bg-white text-teal-800 shadow-xs dark:bg-slate-950 dark:text-teal-300"
+                        ? "bg-white text-red-700 shadow-xs dark:bg-slate-950 dark:text-red-400"
                         : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                     }`}
                   >
@@ -418,7 +418,7 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!bijoyText}
                   onClick={() => handleClearAll("bijoy")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-red-300 hover:bg-red-50/50 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
                 >
                   <Trash2 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   <span>Clear</span>
@@ -428,7 +428,7 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!bijoyText}
                   onClick={() => handleCopy("bijoy")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-red-300 hover:bg-red-50/50 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
                 >
                   {copiedTarget === "bijoy" ? (
                     <>
@@ -437,7 +437,7 @@ export function UnicodeBijoyConverter() {
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                      <Copy className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
                       <span>Copy</span>
                     </>
                   )}
@@ -447,9 +447,9 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!bijoyText.trim()}
                   onClick={() => handleDownloadTxt("bijoy")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-red-300 hover:bg-red-50/50 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
                 >
-                  <FileDown className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                  <FileDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
                   <span>.txt</span>
                 </button>
 
@@ -457,7 +457,7 @@ export function UnicodeBijoyConverter() {
                   type="button"
                   disabled={!bijoyText.trim() || downloadingTarget === "bijoy"}
                   onClick={() => handleDownloadDocx("bijoy")}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:bg-teal-600 dark:hover:bg-teal-500"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:bg-red-600 dark:hover:bg-red-500"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Bijoy .DOCX</span>
@@ -475,7 +475,7 @@ export function UnicodeBijoyConverter() {
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <Wand2 className="h-4 w-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+            <Wand2 className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />
             <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
               Bengali Text Utilities · বাংলা টেক্সট পরিমার্জন ও ক্লিনআপ টুলস
             </h2>
@@ -515,7 +515,7 @@ export function UnicodeBijoyConverter() {
             }
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            <Sparkles className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
             <span>Normalize য় / ড় / ঢ় / ো</span>
           </button>
 
@@ -582,7 +582,7 @@ export function UnicodeBijoyConverter() {
                 type="button"
                 onClick={() => handleInsertChar(item.char)}
                 title={`Insert ${item.label}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-teal-600 hover:text-teal-800 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-teal-500 dark:hover:text-teal-300"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-red-600 hover:text-red-700 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-red-500 dark:hover:text-red-400"
               >
                 <span className="font-bengali text-sm font-semibold">{item.char}</span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -613,7 +613,7 @@ export function UnicodeBijoyConverter() {
                   onClick={() => setPreviewSize(sz)}
                   className={`rounded-md px-2.5 py-1 font-mono-tabular text-xs font-medium transition-colors cursor-pointer ${
                     previewSize === sz
-                      ? "bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-white"
+                      ? "bg-white text-red-700 shadow-xs dark:bg-slate-950 dark:text-red-400"
                       : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
                   }`}
                 >
