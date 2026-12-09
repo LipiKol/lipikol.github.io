@@ -9,34 +9,24 @@ export type WorkspaceTab =
 
 interface TopBarProps {
   theme: "light" | "dark";
-  activeTab: WorkspaceTab;
   onToggleTheme: () => void;
-  onSelectTab: (tab: WorkspaceTab) => void;
+  onSelectHome: () => void;
 }
-
-const NAV_TABS: Array<{ id: WorkspaceTab; label: string }> = [
-  { id: "home", label: "Home (সব ফিচার)" },
-  { id: "converter", label: "Unicode ↔ Bijoy" },
-  { id: "shortcuts", label: "Shortcuts Hub" },
-  { id: "utilities", label: "Text Utilities" },
-  { id: "guide", label: "Typography Guide" },
-];
 
 export function TopBar({
   theme,
-  activeTab,
   onToggleTheme,
-  onSelectTab,
+  onSelectHome,
 }: TopBarProps) {
   return (
     <header className="sticky top-0 z-30 w-full border-b border-white/12 bg-gradient-to-r from-[#7f0a0a] via-[#a91515] to-[#c81e1e] text-white shadow-[0_4px_20px_-6px_rgba(127,10,10,0.45)] backdrop-blur-md dark:border-white/10 dark:from-[#310606] dark:via-[#4c0b0b] dark:to-[#681010]">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:gap-8 sm:px-6 lg:px-8">
-        {/* Zone 1: Brand Logo (Returns to Home Feature Overview) */}
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        {/* Left: Brand Logo (Returns to Home Feature Overview) */}
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
-            onSelectTab("home");
+            onSelectHome();
           }}
           aria-label="LipiKol — লিপিকল (হোম)"
           title="হোমে ফিরে যান"
@@ -50,32 +40,7 @@ export function TopBar({
           />
         </a>
 
-        {/* Zone 2: Clean Single-Line Persistent Tab Navigation */}
-        <nav
-          aria-label="Primary Workspace Navigation"
-          className="hidden lg:flex items-center gap-5 xl:gap-7 text-[13.5px] tracking-[0.01em]"
-        >
-          {NAV_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={isActive ? "page" : undefined}
-                onClick={() => onSelectTab(tab.id)}
-                className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
-                  isActive
-                    ? "font-semibold text-white underline decoration-white decoration-2 underline-offset-[8px]"
-                    : "font-medium text-red-50/80 hover:text-white hover:underline decoration-white/60 underline-offset-[8px]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Zone 3: Dark/Light theme toggle */}
+        {/* Right: Dark/Light theme toggle */}
         <div className="flex items-center shrink-0">
           <button
             type="button"

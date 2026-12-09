@@ -45,9 +45,8 @@ export default function App() {
     >
       <TopBar
         theme={theme}
-        activeTab={activeTab}
         onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-        onSelectTab={handleSelectTab}
+        onSelectHome={() => handleSelectTab("home")}
       />
 
       <main className="flex-1">
