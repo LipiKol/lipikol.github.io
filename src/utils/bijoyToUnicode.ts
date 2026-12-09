@@ -2,17 +2,22 @@
  * Canonical Bengali Unicode <-> Classic Bijoy (SutonnyMJ ANSI) Converter Engine
  *
  * Follows the standard open-source Avro / Bijoy Classic (SutonnyMJ) glyph mapping:
- * - Accurate SutonnyMJ ligatures: ল্ড (ì), ন্ন (bœ), রু (i“), রূ (iƒ), শু (ï), গু (¸), হু (û),
- *   ন্ড (Û), ন্ট (›U), ন্ত (š—), ন্ত্র (š¿), ন্ধ (Ü), ক্ষ (¶), জ্ঞ (Á), স্ক্র (¯Œ), গ্র (M«),
- *   চ্ছ (”Q), ক্স (·), ণ্ড (Ê), ঙ্ক (¼), etc.
+ * - Accurate SutonnyMJ ligatures: প্র (cÖ), ক্র (µ), গ্র (MÖ), ত্র (Î), দ্র (`ª), ব্র (eª),
+ *   শ্র (kÖ), ল্ড (ì), ন্ন (bœ), রু (iæ), রূ (iƒ), শু (ï), গু (¸), হু (û), ন্ড (Û),
+ *   ন্ট (›U), ন্ত (šÍ), স্ত (¯Í), ন্ত্র (š¿), ন্ধ (Ü), ক্ষ (ÿ), জ্ঞ (Á), স্ক্র (¯Œ),
+ *   চ্ছ (”Q), ক্স (·), ণ্ড (Ð), ঙ্ক (¼), etc.
  * - Full pre-kar (ি, ে, ৈ), compound kar (ো = ে+া, ৌ = ে+ৗ), reph (র্ <-> ©),
- *   r-phala (্র <-> «/Ö/ª), j-phala (্য <-> ¨), and র‍্য (i¨) reordering.
+ *   r-phala (্র <-> Ö/ª/«), j-phala (্য <-> ¨), and র‍্য (i¨) reordering.
  * - Preserves English words/letters (A-Z, a-z, e.g. slow pan, blur, zoom-in, 1080p) untouched.
  * - Protects bullets (•, ◦, ▪) and dashes (—, –, -) from SutonnyMJ ANSI glyph collisions (ঙ, ড়, ু).
  */
 
+// Unambiguous high-ANSI / Windows-1252 Bijoy SutonnyMJ markers (never occur in plain English/Arabic/Hindi)
+const BIJOY_CORE_MARKER_REGEX =
+  /[¡¢£¤¥¦§¨©ª¬­®¯°±²³´µ¶·¸¹º¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŠŒŽšœžŸƒˆ‰‚„†‡‹›˜™]/;
+// Full Bijoy marker set including typographic punctuation slots (« » ‘ ’ “ ” • – — …)
 const BIJOY_MARKER_REGEX =
-  /[†‡Š‹ŒŽÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ©ª¨¶ÁËšÍ¯³µÎÏ”›º½¾¼¹¸·ÀÂÃÄÅÆÇÈÉÊ¤¥¦§£¢¡°±²´•˜™œŸ­®]/;
+  /[¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŠŒŽšœžŸƒˆ‰‚„…†‡•–—‘’“”‹›˜™]/;
 const UNICODE_BENGALI_REGEX = /[\u0980-\u09FF]/;
 
 const PRE_BASE_KARS = new Set(["ি", "ে", "ৈ"]);
@@ -126,9 +131,11 @@ export function detectTextEncodingKind(
 export function stripInvisibleCharacters(text: string): string {
   if (!text) return "";
   return text
-    .replace(/[\u200B\u200E\u200F\uFEFF\u00AD\uFFFD]/g, "")
-    .replace(/([^\u09B0])[\u200C\u200D]/g, "$1")
-    .replace(/\u09B0[\u200C\u200D]([^\u09CD])/g, "র$1");
+    .replace(/[\u200B\uFEFF\u00AD\uFFFD]/g, "")
+    .replace(/([\u0980-\u09FF])[\u200E\u200F]+/g, "$1")
+    .replace(/[\u200E\u200F]+([\u0980-\u09FF])/g, "$1")
+    .replace(/([\u0980-\u09AF\u09B1-\u09FF])[\u200C\u200D]+/g, "$1")
+    .replace(/\u09B0[\u200C\u200D]+([\u0980-\u09CC\u09CE-\u09FF])/g, "র$1");
 }
 
 function normalizeBengaliUnicode(text: string): string {
@@ -170,14 +177,20 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u00CB\u00A1", "ত্ত্ব"], // Ë¡
   ["`\u00AA\u201C", "দ্রু"], // `ª“
   ["`\u00AA\u00E6", "দ্রু"], // `ªæ
+  ["`\u00D6\u00E6", "দ্রু"], // `Öæ
   ["\u00E5\u201C", "ভ্রু"], // å“
   ["\u00E5\u00E6", "ভ্রু"], // åæ
   ["\u00A4\u00F8", "ম্ল"], // ¤ø
   ["\u00A4\u00AD", "ম্ল"], // ¤­
   ["\u00AF\u00F8", "স্ল"], // ¯ø
   ["\u00AF\u00AD", "স্ল"], // ¯­
+  ["M\u00D6\u00E6", "গ্রু"], // MÖæ
+  ["M\u00D6y", "গ্রু"], // MÖy
   ["M\u00AA\u00E6", "গ্রু"], // Mªæ
   ["M\u00AAy", "গ্রু"], // Mªy
+  ["c\u00D6\u00E6", "প্রু"], // cÖæ
+  ["e\u00AA\u00E6", "ব্রু"], // eªæ
+  ["k\u00D6\u00E6", "শ্রু"], // kÖæ
   ["i\u00A8", "র\u200D্য"], // i¨ -> র‍্য
   ["\u00AA\u00A8", "্র্য"], // ª¨
   ["\u00AB\u00A8", "্র্য"], // «¨
@@ -195,7 +208,10 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["M\u00A5", "গ্ম"], // M¥
   ["M\u00AD", "গ্ল"], // M­
   ["M\u00F8", "গ্ল"], // Mø
+  ["\u2022\u00FF", "ঙ্ক্ষ"], // •ÿ
   ["\u2022\u00B6", "ঙ্ক্ষ"], // •¶
+  ["\u00FF\u00A5", "ক্ষ্ম"], // ÿ¥
+  ["\u00B6\u00A5", "ক্ষ্ম"], // ¶¥
   ["\u2022L", "ঙ্খ"], // •L
   ["\u2022N", "ঙ্ঘ"], // •N
   ["\u201DP", "চ্চ"], // ”P
@@ -253,6 +269,7 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["k\u00A5", "শ্ম"], // k¥
   ["k\u00F8", "শ্ল"], // kø
   ["k\u00AD", "শ্ল"], // k­
+  ["k\u00D6", "শ্র"], // kÖ
   ["k\u00AA", "শ্র"], // kª
   ["\u00AE\u2039", "ষ্ক"], // ®‹
   ["\u00AE\u00FA", "ষ্প"], // ®ú
@@ -592,14 +609,65 @@ function rearrangeBijoyToUnicode(str: string): string {
 // Known Bijoy words made strictly of ASCII letters (no high-ANSI markers)
 const KNOWN_BIJOY_WORDS = new Set([
   // Common lowercase Bijoy words
-  "me", "gb", "eb", "ab", "cb", "kb", "mb", "bq", "fq", "gq", "hq", "jq", "kq", "mq", "nq",
+  "gb", "eb", "ab", "cb", "kb", "mb", "bq", "fq", "gq", "hq", "jq", "kq", "mq", "nq",
   "feb", "kni", "mgq", "djb", "bvg", "fvj", "evsjv", "gvbyl", "wK", "wZb", "mr",
   "ej", "nj", "Kj", "Pj", "Ki", "Mi", "Pi", "Ri", "Zi", "Wi", "Gi", "Ai", "Bi", "Di",
-  "Kjg", "Kgj", "Mgb", "Pjb", "Kib", "Rjb",
+  "Kjg", "Kgj", "Mgb", "Pjb", "Kib", "Rjb", "eqm", "eQi", "bqb", "mKj",
+  "ZLb", "hLb", "cVb", "ePb",
   // Common uppercase-initial / short Bijoy words
-  "A", "B", "D", "G", "I",
+  "B", "D", "G",
   "Av", "GK", "GB", "IB", "KB", "WU", "KU", "PU", "MU", "RU",
   "Ges", "Ggb", "GLb", "GKU", "Ask", "esk", "grm", "Drm", "Drme", "Zrci",
+]);
+
+// Words that are valid in BOTH English and Bijoy ASCII (resolved by sentence context)
+const AMBIGUOUS_BIJOY_ENGLISH = new Set([
+  "a", "I", "A", "is", "me", "he", "my", "am", "ai", "ea", "gb", "kb", "mb", "eb", "ab", "cb",
+]);
+
+// High-frequency English words that never conflict with valid standalone Bijoy words
+const COMMON_ENGLISH_WORDS = new Set([
+  "an", "as", "at", "be", "by", "do", "go", "hi", "if", "in", "it", "no", "of", "ok", "on", "or",
+  "pm", "so", "to", "up", "us", "we",
+  "all", "and", "any", "app", "are", "ask", "bad", "big", "box", "but", "buy", "can", "cut", "day",
+  "did", "end", "far", "few", "fix", "for", "fun", "get", "got", "had", "has", "her", "him", "his",
+  "hot", "how", "its", "job", "key", "let", "low", "man", "map", "may", "new", "not", "now", "off",
+  "old", "one", "our", "out", "own", "pan", "pdf", "put", "ran", "red", "run", "saw", "say", "see",
+  "set", "she", "six", "ten", "the", "too", "top", "try", "two", "use", "via", "was", "way", "who",
+  "why", "win", "yes", "yet", "you",
+  "also", "arab", "auto", "back", "best", "blog", "blur", "bold", "book", "both", "call", "card",
+  "case", "chat", "city", "code", "come", "copy", "cost", "dark", "data", "date", "docs", "does",
+  "done", "down", "docx", "drop", "each", "easy", "edit", "else", "even", "ever", "face", "fast",
+  "file", "fill", "find", "fine", "fire", "font", "form", "four", "free", "from", "full", "game",
+  "give", "good", "grow", "hand", "hard", "have", "head", "help", "here", "high", "home", "host",
+  "hour", "html", "http", "icon", "idea", "info", "into", "item", "java", "join", "just", "keep",
+  "kind", "know", "last", "late", "left", "less", "life", "like", "line", "link", "list", "live",
+  "load", "long", "look", "loop", "love", "made", "mail", "main", "make", "many", "mark", "menu",
+  "mode", "more", "most", "move", "much", "must", "name", "near", "need", "news", "next", "nice",
+  "none", "note", "only", "open", "over", "page", "pair", "part", "pass", "past", "path", "play",
+  "plus", "post", "push", "read", "real", "rest", "rich", "room", "rule", "safe", "said", "same",
+  "save", "scan", "seen", "self", "send", "sent", "shop", "show", "side", "sign", "site", "size",
+  "slow", "soft", "some", "soon", "sort", "step", "stop", "such", "sure", "swap", "take", "talk",
+  "team", "tell", "term", "test", "text", "than", "that", "them", "then", "they", "this", "time",
+  "tool", "true", "turn", "type", "unit", "used", "user", "very", "view", "wait", "want", "warm",
+  "week", "well", "went", "were", "what", "when", "will", "with", "word", "work", "year", "your",
+  "zero", "zoom",
+  "about", "after", "again", "along", "among", "apple", "apply", "arabic", "audio", "bangla",
+  "below", "bijoy", "black", "blank", "build", "check", "clean", "clear", "click", "close", "cloud",
+  "color", "costs", "could", "cover", "drive", "email", "empty", "english", "enter", "error",
+  "every", "excel", "files", "first", "focus", "fonts", "found", "frame", "front", "github", "gmail",
+  "google", "great", "group", "guide", "hello", "hindi", "house", "https", "image", "index", "input",
+  "issue", "large", "later", "learn", "light", "lines", "links", "local", "login", "media", "money",
+  "month", "music", "never", "night", "notes", "number", "office", "often", "online", "order",
+  "other", "output", "pages", "paper", "paste", "phone", "photo", "place", "plain", "point", "power",
+  "press", "price", "print", "quick", "radio", "react", "ready", "right", "round", "scale", "scene",
+  "score", "search", "share", "sheet", "short", "shown", "since", "slide", "small", "smart", "sound",
+  "space", "speed", "start", "state", "still", "store", "story", "study", "style", "table", "thank",
+  "their", "there", "these", "thing", "think", "those", "three", "times", "title", "today", "tools",
+  "total", "touch", "track", "train", "trend", "under", "unicode", "until", "update", "upload",
+  "using", "value", "version", "video", "voice", "watch", "water", "where", "which", "while", "white",
+  "whole", "whose", "window", "windows", "words", "works", "world", "would", "write", "wrong", "years",
+  "yellow", "young", "youtube", "facebook", "whatsapp", "instagram", "twitter", "telegram", "linkedin",
 ]);
 
 const KNOWN_2_LETTER_ACRONYMS = new Set([
@@ -609,90 +677,148 @@ const KNOWN_2_LETTER_ACRONYMS = new Set([
   "DC", "UV", "IR", "IQ", "EQ", "DJ", "HP", "LG", "AD", "BC",
 ]);
 
+type TokenClass = "preserve" | "bijoy" | "ambiguous" | "number";
+
 function hasImpossibleBijoyEnglishPattern(core: string): boolean {
   const lower = core.toLowerCase();
   if (/w$/.test(lower)) return true; // Bijoy 'w' (ি) never ends a word
-  if (/^y/.test(lower)) return true; // Bijoy 'y' (ু) never starts a word
+  if (/^[oprstuxyz]/.test(core)) return true; // ড়, ঢ়, ৎ, ং, ঃ, ঁ, ী, ু never start a Bijoy word
   if (/[rt][aeiouy]/.test(lower)) return true; // ৎ/ঃ never precede vowels
   if (/^[^vwxyA]*u/.test(core)) return true; // ঁ without preceding vowel/kar
+  if (/(bb|cc|dd|ff|gg|kk|ll|mm|nn|pp|rr|ss|tt|zz)/.test(lower)) return true; // Bijoy uses single-byte conjuncts
   if (
-    /(oo|ee|ea|ou|au|ai|ie|ei|ui|io|ia|oa|ck|qu|wh|ing|tion|sion|ment|ness|able|ible|ous|ful|less)/.test(
+    /(oo|ee|ou|au|ie|ei|ui|io|ia|oa|oi|ue|eu|ck|qu|wh|sh|th|ph|ch|ing|tion|sion|ment|ness|able|ible|ous|ful|less|version|window)/.test(
       lower
     )
   ) {
     return true;
   }
   if (/[aeiou]x($|[tpca])/.test(lower)) return true;
-  if (/^w[oaeurh]/.test(lower)) return true;
+  if (/^w[our]/.test(lower)) return true;
+  if (/o[bcdfghjklmnpqrstvwxyz]/.test(lower)) return true; // ড় next to unlikely English consonant cluster
   return false;
 }
 
-function isLikelyEnglishToken(token: string): boolean {
-  // Standalone symbols, bullets, dashes stay untouched when preserveEnglish is on
+function isUrlOrEmailToken(token: string): boolean {
+  if (BIJOY_MARKER_REGEX.test(token)) return false;
+  const trimmed = token.replace(/^[("'[{<]+|[)"'\]}>.,;:!?|]+$/g, "");
+  if (!trimmed) return false;
+  if (/^(https?:\/\/|ftp:\/\/|www\.)\S+$/i.test(trimmed)) return true;
+  if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/i.test(trimmed)) return true;
+  if (
+    /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.(com|org|net|edu|gov|io|bd|info|co|app|dev|ai|me|uk|in|us|ca|de|fr|jp|pdf|docx|xlsx|pptx|txt|csv|json|xml|html|css|js|ts|png|jpg|jpeg|webp|svg|gif|mp3|mp4|zip)(\/[^\s]*)?$/i.test(
+      trimmed
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function classifyBijoyToken(token: string): TokenClass {
+  // Standalone symbols, bullets, dashes stay untouched
   if (/^[\u2013\u2014\u2022\u25E6\u25AA\u25CF\u2023·-]+$/.test(token)) {
-    return true;
+    return "preserve";
   }
 
-  // Never skip tokens that contain any high-ANSI Bijoy marker or Bijoy symbols (&, _, `, ~, |)
-  if (BIJOY_MARKER_REGEX.test(token) || /[&_`~|]/.test(token)) {
-    return false;
+  // URLs & emails checked BEFORE & / _ / ~ / | checks (query params & usernames use them)
+  if (isUrlOrEmailToken(token)) {
+    return "preserve";
   }
 
-  const core = token.replace(/^[("'[{<.,;:!?]+|[)"'\]}>.,;:!?]+$/g, "");
-  if (!core) return false;
+  const hasCoreBijoyMarkers = BIJOY_CORE_MARKER_REGEX.test(token);
+  const hasAnyBijoyMarkers = BIJOY_MARKER_REGEX.test(token);
 
-  if (/^(https?:\/\/|www\.)/i.test(core) || core.includes("@") || core.includes("/")) {
-    return true;
+  // Preserve non-Latin, non-Bijoy Unicode scripts (Arabic, Persian, Hindi, Unicode Bengali, CJK, Emoji, etc.)
+  if (
+    !hasCoreBijoyMarkers &&
+    /[^\u0000-\u007F]/.test(token) &&
+    !/[A-Za-z&_`~|]/.test(token)
+  ) {
+    return "preserve";
   }
 
-  if (!/^[A-Za-z0-9-]+$/.test(core)) {
-    return false;
+  // Definite Bijoy tokens contain core high-ANSI markers or Bijoy symbols (&, _, `, ~, |)
+  if (hasCoreBijoyMarkers || /[&_`~|]/.test(token)) {
+    return "bijoy";
   }
 
-  // Pure numbers (2026) convert to Bengali digits (২০২৬)
-  if (/^[0-9]+$/.test(core)) {
-    return false;
+  // Strip outer quotes/brackets/typographic punctuation so “Hello”, wait…, «word», it’s preserve cleanly
+  const core = token.replace(
+    /^[("'[{<\u201C\u2018\u00AB.,;:!?]+|[)"'\]}> \u201D\u2019\u00BB\u2026.,;:!?]+$/g,
+    ""
+  );
+  if (!core) return "preserve";
+
+  // Numbers & currency/time/version/range tokens (e.g. 11., 2020–2026, $99.99, (100%))
+  if (
+    /^[$€£¥৳+\-*/=(("'[{<\u201C\u2018]*[0-9]+([.,:/%\u2013\u2014-][0-9]+)*[%)"'\]}> \u201D\u2019.,;:!?]*$/.test(
+      token
+    )
+  ) {
+    return "number";
+  }
+
+  // Apostrophe English contractions/possessives including curly ’ (don’t, it’s, user’s)
+  if (/^[A-Za-z]+['\u2018\u2019][A-Za-z]+$/.test(core)) {
+    return "preserve";
+  }
+
+  // If token still contains typographic Bijoy-overlap chars internally (e.g. i“c, ”Q, ¯—i, •¶)
+  if (hasAnyBijoyMarkers && !/^[A-Za-z0-9'-]+$/.test(core)) {
+    return "bijoy";
+  }
+  if (!/^[A-Za-z0-9'-]+$/.test(core)) {
+    return "preserve";
   }
 
   // Hyphenated letter/digit tokens like zoom-in, slow-pan, A-Z, a-z, e-mail
   if (core.includes("-") && /[A-Za-z]/.test(core)) {
-    return true;
+    return "preserve";
   }
 
-  // Mixed digits + letters like 1080p, 4K, MP4, H264
+  // Mixed digits + letters like 1080p, 4K, MP4, H264, v2
   if (/[0-9]/.test(core) && /[A-Za-z]/.test(core)) {
-    return true;
+    return "preserve";
+  }
+
+  if (AMBIGUOUS_BIJOY_ENGLISH.has(core)) {
+    return "ambiguous";
   }
 
   if (KNOWN_BIJOY_WORDS.has(core)) {
-    return false;
+    return "bijoy";
+  }
+
+  if (COMMON_ENGLISH_WORDS.has(core.toLowerCase())) {
+    return "preserve";
   }
 
   if (/^[A-Z]{2}$/.test(core)) {
-    return KNOWN_2_LETTER_ACRONYMS.has(core);
+    return KNOWN_2_LETTER_ACRONYMS.has(core) ? "preserve" : "bijoy";
   }
 
   if (/^[A-Z]{3,}$/.test(core)) {
-    return true;
-  }
-
-  if (/^[o-vx-zO-VX-Z][A-Za-z]+$/.test(core)) {
-    return true;
+    return "preserve";
   }
 
   if (core.length >= 2 && hasImpossibleBijoyEnglishPattern(core)) {
-    return true;
+    return "preserve";
   }
 
-  if (/^[A-Z][a-z]{2,}$/.test(core) && /[aeiouy]/.test(core.slice(1)) && !/[vwxy]/.test(core)) {
-    return true;
+  if (
+    /^[A-Z][a-z]{2,}$/.test(core) &&
+    /[aeiouy]/.test(core.slice(1)) &&
+    !/[vwxyz]/.test(core.slice(1))
+  ) {
+    return "preserve";
   }
 
-  if (/^[a-z]{3,}$/.test(core) && !/[vwxyz]/.test(core)) {
-    return true;
+  if (/^[a-z]{3,}$/.test(core) && /[aeiou]/.test(core) && !/[vwxyz]/.test(core)) {
+    return "preserve";
   }
 
-  return false;
+  return "bijoy";
 }
 
 function convertBijoySegment(segment: string): string {
@@ -741,11 +867,59 @@ export function convertBijoyToUnicode(
   }
 
   const parts = cleanedInput.split(/(\s+)/);
+  const classes = parts.map((part) => {
+    if (!part || /^\s+$/.test(part)) return null;
+    return classifyBijoyToken(part);
+  });
+
+  const hasAnyStrongBijoy = classes.some((c) => c === "bijoy");
+
   return parts
-    .map((part) => {
-      if (!part || /^\s+$/.test(part)) return part;
-      if (isLikelyEnglishToken(part)) return part;
-      return convertBijoySegment(part);
+    .map((part, idx) => {
+      const cls = classes[idx];
+      if (!cls) return part;
+      if (cls === "preserve") return part;
+      if (cls === "bijoy") return convertBijoySegment(part);
+
+      // Context resolution for "ambiguous" short words & "number" tokens
+      let englishNeighbors = 0;
+      let bijoyNeighbors = 0;
+
+      // Scan backward up to 3 non-space tokens on the same line
+      let seen = 0;
+      for (let k = idx - 1; k >= 0 && seen < 3; k--) {
+        if (/[\r\n]/.test(parts[k])) break;
+        const c = classes[k];
+        if (!c) continue;
+        seen++;
+        if (c === "preserve") englishNeighbors++;
+        else if (c === "bijoy") bijoyNeighbors++;
+      }
+
+      // Scan forward up to 3 non-space tokens on the same line
+      seen = 0;
+      for (let k = idx + 1; k < parts.length && seen < 3; k++) {
+        if (/[\r\n]/.test(parts[k])) break;
+        const c = classes[k];
+        if (!c) continue;
+        seen++;
+        if (c === "preserve") englishNeighbors++;
+        else if (c === "bijoy") bijoyNeighbors++;
+      }
+
+      if (cls === "number") {
+        // Currency / decimal / percentage / time stays English if English context or no strong Bijoy anywhere
+        if (!hasAnyStrongBijoy) return part;
+        if (englishNeighbors > bijoyNeighbors) return part;
+        if (englishNeighbors > 0 && /[$€£¥.:/%+-]/.test(part)) return part;
+        return convertBijoySegment(part);
+      }
+
+      // cls === "ambiguous" (e.g. is, me, a, I, my, he, am)
+      if (bijoyNeighbors > englishNeighbors && bijoyNeighbors > 0) {
+        return convertBijoySegment(part);
+      }
+      return part;
     })
     .join("");
 }
@@ -765,20 +939,24 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   // Multi-consonant clusters & special r+j-fala forms (longest first)
   ["র\u200D্য", "i¨"], // র‍্য (ZWJ)
   ["র\u200C্য", "i¨"], // র‌্য (ZWNJ)
-  ["্র্য", "ª¨"],
+  ["্র্য", "Ö¨"],
   ["চ্ছ্ব", "”Q¡"],
-  ["ক্ষ্ম", "¶¥"],
+  ["ক্ষ্ম", "ÿ¥"],
+  ["ক্ষ্ণ", "²"],
   ["ষ্ক্র", "®Œ"],
   ["স্ক্র", "¯Œ"],
   ["ম্ভ্র", "¤£"],
   ["ন্ত্ব", "šÍ¡"],
   ["স্ত্ব", "¯Í¡"],
   ["জ্জ্ব", "¾¡"],
-  ["গ্রু", "Mªæ"],
+  ["গ্রু", "MÖæ"],
   ["দ্রু", "`ªæ"],
   ["ভ্রু", "åæ"],
+  ["প্রু", "cÖæ"],
+  ["ব্রু", "eªæ"],
+  ["শ্রু", "kÖæ"],
   ["ঙ্ক", "¼"],
-  ["ঙ্ক্ষ", "•¶"],
+  ["ঙ্ক্ষ", "•ÿ"],
   ["ঙ্খ", "•L"],
   ["ঙ্গ", "½"],
   ["ঙ্ঘ", "•N"],
@@ -826,6 +1004,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ন্ত", "šÍ"],
   ["ন্থ", "š’"],
   ["ন্দ্ব", "›Ø"],
+  ["ন্দ্র", "›`ª"],
   ["ন্দ", "›`"],
   ["ন্ধ", "Ü"],
   ["ন্ন", "bœ"],
@@ -844,7 +1023,10 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ব্ধ", "ä"],
   ["ব্ব", "eŸ"],
   ["ব্ল", "eø"],
+  ["ব্র", "eª"],
   ["ভ্র", "å"],
+  ["দ্র", "`ª"],
+  ["হ্র", "nª"],
   ["ম্ন", "gœ"],
   ["ম্প", "¤ú"],
   ["ম্ফ", "ç"],
@@ -867,6 +1049,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["শ্ব", "k¦"],
   ["শ্ম", "k¥"],
   ["শ্ল", "kø"],
+  ["শ্র", "kÖ"],
   ["ষ্ক", "®‹"],
   ["ষ্ট", "ó"],
   ["ষ্ঠ", "ô"],
@@ -898,7 +1081,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ক্ব", "K¡"],
   ["ক্র", "µ"],
   ["ক্ল", "K¬"],
-  ["ক্ষ", "¶"],
+  ["ক্ষ", "ÿ"],
   ["ক্স", "·"],
   ["গ্ধ", "»"],
   ["গ্ন", "Mœ"],
@@ -914,7 +1097,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
 
   // Reph & Fala forms
   ["র্", "©"],
-  ["্র", "«"],
+  ["্র", "Ö"],
   ["্য", "¨"],
 
   // Independent Vowels

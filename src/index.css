@@ -27,12 +27,29 @@
   }
 }
 
+@font-face {
+  font-family: "SutonnyMJ";
+  src: url("./assets/fonts/SutonnyMJ.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 .font-display {
   font-family: var(--font-display);
 }
 
 .font-bengali {
   font-family: var(--font-bengali);
+}
+
+.font-sutonnymj {
+  font-family: "SutonnyMJ", "Noto Sans Bengali", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.font-sutonnymj::placeholder {
+  font-family: var(--font-sans);
+  font-size: 15px;
 }
 
 .font-mono-tabular {
