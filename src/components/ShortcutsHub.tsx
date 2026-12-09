@@ -18,13 +18,19 @@ export function ShortcutsHub() {
 
   const filteredShortcuts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+    const compactQuery = query.replace(/\s*\+\s*/g, "+").replace(/\s+/g, " ");
     return SHORTCUTS_DATA.filter((item) => {
       if (activeCategory !== "All" && item.category !== activeCategory) {
         return false;
       }
       if (!query) return true;
+      const keysLower = item.keys.toLowerCase();
+      const compactKeys = keysLower.replace(/\s*\+\s*/g, "+");
+      const spaceKeys = compactKeys.replace(/\+/g, " ");
       return (
-        item.keys.toLowerCase().includes(query) ||
+        keysLower.includes(query) ||
+        compactKeys.includes(compactQuery) ||
+        spaceKeys.includes(compactQuery) ||
         item.title.toLowerCase().includes(query) ||
         item.descriptionBn.toLowerCase().includes(query) ||
         item.category.toLowerCase().includes(query)
