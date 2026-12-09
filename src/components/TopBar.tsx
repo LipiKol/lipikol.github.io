@@ -1,6 +1,11 @@
 import { Moon, Sun } from "lucide-react";
 
-export type WorkspaceTab = "shortcuts" | "converter" | "utilities";
+export type WorkspaceTab =
+  | "home"
+  | "converter"
+  | "shortcuts"
+  | "utilities"
+  | "guide";
 
 interface TopBarProps {
   theme: "light" | "dark";
@@ -10,9 +15,11 @@ interface TopBarProps {
 }
 
 const NAV_TABS: Array<{ id: WorkspaceTab; label: string }> = [
-  { id: "shortcuts", label: "Shortcuts Hub" },
+  { id: "home", label: "Home (সব ফিচার)" },
   { id: "converter", label: "Unicode ↔ Bijoy" },
+  { id: "shortcuts", label: "Shortcuts Hub" },
   { id: "utilities", label: "Text Utilities" },
+  { id: "guide", label: "Typography Guide" },
 ];
 
 export function TopBar({
@@ -24,14 +31,15 @@ export function TopBar({
   return (
     <header className="sticky top-0 z-30 w-full border-b border-white/12 bg-gradient-to-r from-[#7f0a0a] via-[#a91515] to-[#c81e1e] text-white shadow-[0_4px_20px_-6px_rgba(127,10,10,0.45)] backdrop-blur-md dark:border-white/10 dark:from-[#310606] dark:via-[#4c0b0b] dark:to-[#681010]">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:gap-8 sm:px-6 lg:px-8">
-        {/* Zone 1: Brand Logo */}
+        {/* Zone 1: Brand Logo (Returns to Home Feature Overview) */}
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
-            onSelectTab("shortcuts");
+            onSelectTab("home");
           }}
-          aria-label="LipiKol — লিপিকল"
+          aria-label="LipiKol — লিপিকল (হোম)"
+          title="হোমে ফিরে যান"
           className="inline-flex h-10 w-[118px] sm:h-11 sm:w-[132px] items-center justify-center overflow-hidden rounded-xl bg-white shadow-[0_2px_10px_rgba(0,0,0,0.16)] ring-1 ring-white/40 transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white shrink-0"
         >
           <img
@@ -42,10 +50,10 @@ export function TopBar({
           />
         </a>
 
-        {/* Zone 2: Clean Single-Line Top Tab Navigation */}
+        {/* Zone 2: Clean Single-Line Persistent Tab Navigation */}
         <nav
-          aria-label="PC User Assistant Workspace Tabs"
-          className="hidden md:flex items-center gap-7 text-[13.5px] tracking-[0.01em]"
+          aria-label="Primary Workspace Navigation"
+          className="hidden lg:flex items-center gap-5 xl:gap-7 text-[13.5px] tracking-[0.01em]"
         >
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;

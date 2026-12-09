@@ -17,7 +17,7 @@ export default function App() {
     return "light";
   });
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("shortcuts");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("home");
 
   useEffect(() => {
     const root = document.documentElement;

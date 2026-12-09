@@ -2,6 +2,7 @@ import { type DragEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowRightLeft,
+  BookOpen,
   Check,
   Command,
   Copy,
@@ -10,6 +11,7 @@ import {
   FileText,
   Info,
   Keyboard,
+  LayoutGrid,
   Minus,
   Plus,
   Sparkles,
@@ -436,7 +438,7 @@ export function UnicodeBijoyConverter({
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              {activeTab === "shortcuts" ? (
+              {activeTab === "home" ? (
                 <>
                   <button
                     type="button"
@@ -449,11 +451,31 @@ export function UnicodeBijoyConverter({
 
                   <button
                     type="button"
-                    onClick={() => onSelectTab("utilities")}
+                    onClick={() => onSelectTab("shortcuts")}
                     className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-xs hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Wand2 className="h-3.5 w-3.5 text-white/90" aria-hidden="true" />
-                    <span>Text Utilities</span>
+                    <Command className="h-3.5 w-3.5 text-white/90" aria-hidden="true" />
+                    <span>Shortcuts Hub</span>
+                  </button>
+                </>
+              ) : activeTab === "shortcuts" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab("home")}
+                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-red-700 shadow-[0_4px_14px_rgba(0,0,0,0.14)] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />
+                    <span>Home (সব ফিচার)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab("converter")}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-xs hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <ArrowRightLeft className="h-3.5 w-3.5 text-white/90" aria-hidden="true" />
+                    <span>Unicode ↔ Bijoy বক্স</span>
                   </button>
                 </>
               ) : (
@@ -503,18 +525,20 @@ export function UnicodeBijoyConverter({
 
       {/* Main Content Container Pulled Gently Above the Fold */}
       <div className="relative z-10 mx-auto -mt-7 max-w-[1440px] px-4 sm:-mt-9 sm:px-6 lg:px-8 space-y-7">
-        {/* Primary Workspace Tab Bar (Visible on Desktop & Mobile) */}
+        {/* Primary 5-Tab Workspace Navigation Bar (Visible on Desktop & Mobile) */}
         <div className="flex items-center justify-between gap-4">
           <div
             role="tablist"
             aria-label="Workspace tabs"
-            className="inline-flex w-full sm:w-auto items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95"
+            className="inline-flex w-full lg:w-auto items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95"
           >
             {(
               [
-                { id: "shortcuts", label: "Shortcuts Hub", icon: Command },
+                { id: "home", label: "Home (সব ফিচার)", icon: LayoutGrid },
                 { id: "converter", label: "Unicode ↔ Bijoy", icon: ArrowRightLeft },
+                { id: "shortcuts", label: "Shortcuts Hub", icon: Command },
                 { id: "utilities", label: "Text Utilities", icon: Wand2 },
+                { id: "guide", label: "Typography Guide", icon: BookOpen },
               ] as const
             ).map((tab) => {
               const isActive = activeTab === tab.id;
@@ -526,7 +550,7 @@ export function UnicodeBijoyConverter({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onSelectTab(tab.id)}
-                  className={`inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-red-600 ${
+                  className={`inline-flex flex-1 lg:flex-initial items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-red-600 ${
                     isActive
                       ? "bg-red-600 text-white shadow-xs"
                       : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
@@ -540,76 +564,180 @@ export function UnicodeBijoyConverter({
           </div>
         </div>
 
-        {/* View 1 (Default): PC Shortcuts Hub + Quick Assistant Tools */}
-        {activeTab === "shortcuts" && (
-          <div className="space-y-6">
-            <ShortcutsHub />
-
-            <section
-              aria-label="Assistant quick tools"
-              className="grid grid-cols-1 gap-5 md:grid-cols-2"
+        {/* View 1 (Default): Home Feature Overview Card Grid */}
+        {activeTab === "home" && (
+          <section
+            aria-label="All LipiKol features"
+            className="grid grid-cols-1 gap-5 md:grid-cols-2"
+          >
+            {/* Card 1: Unicode <-> Bijoy Classic Converter */}
+            <button
+              type="button"
+              onClick={() => onSelectTab("converter")}
+              className="group flex flex-col justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-6 text-left shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_16px_36px_-16px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/45"
             >
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)]">
-                <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-display text-[15px] font-semibold text-slate-900 dark:text-slate-50">
-                      Unicode ↔ Bijoy Classic (SutonnyMJ)
-                    </h2>
-                    {hasAnyText && (
-                      <span className="font-mono-tabular text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                        Draft saved · {unicodeStats.words}w
-                      </span>
-                    )}
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-600 dark:border-red-500/25 dark:bg-red-950/45 dark:text-red-400">
+                    <ArrowRightLeft className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-1.5 font-bengali text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    দুই-মুখী লাইভ বাংলা রূপান্তর, সরাসরি{" "}
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      SutonnyMJ
-                    </span>{" "}
-                    প্রিভিউ, ফন্ট জুম এবং <span className="font-semibold text-slate-800 dark:text-slate-200">.txt / .docx</span> আপলোড ও ডাউনলোড সুবিধা।
-                  </p>
+                  <span className="font-mono-tabular text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {hasAnyText
+                      ? `Draft saved · ${unicodeStats.words}w`
+                      : "Live sync · .txt / .docx"}
+                  </span>
                 </div>
 
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => onSelectTab("converter")}
-                    className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-red-700 transition-colors cursor-pointer"
-                  >
-                    <span>কনভার্টার খুলুন · Open Converter</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)]">
-                <div>
-                  <h2 className="font-display text-[15px] font-semibold text-slate-900 dark:text-slate-50">
-                    Bengali Text Utilities · বাংলা টেক্সট পরিমার্জন
+                  <h2 className="font-display text-base font-bold tracking-tight text-slate-900 group-hover:text-red-700 transition-colors dark:text-slate-50 dark:group-hover:text-red-400">
+                    Unicode ↔ Bijoy Classic (SutonnyMJ) Converter
                   </h2>
-                  <p className="mt-1.5 font-bengali text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    ভাঙা বা অদৃশ্য চিহ্ন মুছুন, <span className="font-semibold text-slate-800 dark:text-slate-200">য় / ড় / ঢ় / ো</span> ঠিক করুন, দাঁড়ি (<span className="font-semibold text-slate-800 dark:text-slate-200">।</span>) ও অতিরিক্ত স্পেস পরিষ্কার করুন এবং <span className="font-mono-tabular">0-9 ↔ ০-৯</span> রূপান্তর করুন।
+                  <p className="mt-1 font-bengali text-xs font-medium text-slate-500 dark:text-slate-400">
+                    লাইভ বাংলা কনভার্টার ও .txt/.docx এক্সপোর্ট
                   </p>
+                  <p className="mt-2.5 font-bengali text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+                    যেকোনো বক্সে লিখুন, পেস্ট করুন বা ফাইল ড্রপ করুন—অন্য বক্সে সঙ্গে সঙ্গে রূপান্তর হবে। আসল{" "}
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">SutonnyMJ</span>{" "}
+                    বাংলা প্রিভিউ, ফন্ট সাইজ জুম এবং স্বয়ংক্রিয় খসড়া সংরক্ষণ সুবিধা।
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
+                <span>কনভার্টার খুলুন · Open Converter</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+
+            {/* Card 2: Shortcuts Hub */}
+            <button
+              type="button"
+              onClick={() => onSelectTab("shortcuts")}
+              className="group flex flex-col justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-6 text-left shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_16px_36px_-16px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/45"
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-600 dark:border-red-500/25 dark:bg-red-950/45 dark:text-red-400">
+                    <Command className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <span className="font-mono-tabular text-xs font-medium text-slate-500 dark:text-slate-400">
+                    73 shortcuts · 6 categories
+                  </span>
                 </div>
 
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => onSelectTab("utilities")}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 shadow-2xs hover:border-red-300 hover:bg-red-50/50 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
-                  >
-                    <span>ইউটিলিটিজ খুলুন · Open Utilities</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
-                  </button>
+                  <h2 className="font-display text-base font-bold tracking-tight text-slate-900 group-hover:text-red-700 transition-colors dark:text-slate-50 dark:group-hover:text-red-400">
+                    Shortcuts Hub (সফটওয়্যার ও পিসি শর্টকাট)
+                  </h2>
+                  <p className="mt-1 font-bengali text-xs font-medium text-slate-500 dark:text-slate-400">
+                    PC/Windows, MS Word, Excel, PowerPoint, Photoshop ও Illustrator শর্টকাট
+                  </p>
+                  <p className="mt-2.5 font-bengali text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+                    দৈনন্দিন পিসি ও অফিস-ডিজাইন কাজের সবচেয়ে দরকারি কীবোর্ড শর্টকাট। ক্যাটাগরি ফিল্টার ও দ্রুত সার্চ করে যেকোনো শর্টকাটে ক্লিক করলেই কপি হবে।
+                  </p>
                 </div>
               </div>
-            </section>
-          </div>
+
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
+                <span>শর্টকাট হাব খুলুন · Open Shortcuts Hub</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+
+            {/* Card 3: Bengali Text Utilities */}
+            <button
+              type="button"
+              onClick={() => onSelectTab("utilities")}
+              className="group flex flex-col justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-6 text-left shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_16px_36px_-16px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/45"
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-600 dark:border-red-500/25 dark:bg-red-950/45 dark:text-red-400">
+                    <Wand2 className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <span className="font-mono-tabular text-xs font-medium text-slate-500 dark:text-slate-400">
+                    6 tools · Quick insert
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="font-display text-base font-bold tracking-tight text-slate-900 group-hover:text-red-700 transition-colors dark:text-slate-50 dark:group-hover:text-red-400">
+                    Bengali Text Utilities
+                  </h2>
+                  <p className="mt-1 font-bengali text-xs font-medium text-slate-500 dark:text-slate-400">
+                    অদৃশ্য চিহ্ন মোছা, টেক্সট পরিমার্জন ও যুক্তাক্ষর ইনসার্ট
+                  </p>
+                  <p className="mt-2.5 font-bengali text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+                    ভাঙা ও অদৃশ্য ক্যারেক্টার মোছা,{" "}
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">য়/ড়/ঢ়/ো</span>{" "}
+                    স্বাভাবিক করা, দাঁড়ি (<span className="font-semibold text-slate-800 dark:text-slate-100">।</span>) ও স্পেস পরিষ্কার এবং <span className="font-mono-tabular">0-9 ↔ ০-৯</span> রূপান্তর।
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
+                <span>টেক্সট ইউটিলিটিজ খুলুন · Open Utilities</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+
+            {/* Card 4: Typography & Bijoy Guide */}
+            <button
+              type="button"
+              onClick={() => onSelectTab("guide")}
+              className="group flex flex-col justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-6 text-left shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_16px_36px_-16px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/45"
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-600 dark:border-red-500/25 dark:bg-red-950/45 dark:text-red-400">
+                    <BookOpen className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <span className="font-mono-tabular text-xs font-medium text-slate-500 dark:text-slate-400">
+                    SutonnyMJ · Keymaps
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="font-display text-base font-bold tracking-tight text-slate-900 group-hover:text-red-700 transition-colors dark:text-slate-50 dark:group-hover:text-red-400">
+                    Typography &amp; Bijoy Guide
+                  </h2>
+                  <p className="mt-1 font-bengali text-xs font-medium text-slate-500 dark:text-slate-400">
+                    বাংলা টাইপিং ও যুক্তাক্ষর নির্দেশিকা
+                  </p>
+                  <p className="mt-2.5 font-bengali text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+                    Unicode ও Bijoy Classic (
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">SutonnyMJ</span>
+                    ) ফন্ট ব্যবহারের নিয়ম, জরুরি কার-ফলা ও যুক্তাক্ষরের কীবোর্ড শর্টকাট এবং লাইভ প্রিন্ট প্রিভিউ।
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
+                <span>টাইপোগ্রাফি গাইড দেখুন · Open Guide</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+          </section>
         )}
 
-        {/* View 2: Dual Converter Workspace (100% Intact) */}
+        {/* View 2: Shortcuts Hub */}
+        {activeTab === "shortcuts" && <ShortcutsHub />}
+
+        {/* View 3: Dual Converter Workspace (100% Intact) */}
         {activeTab === "converter" && (
-          <div className="space-y-7">
+          <div className="space-y-6">
             <section id="converter-section" className="space-y-5">
               {/* Options Bar (No Mode Tabs — Both Editors Always Live) */}
               <div className="flex flex-wrap items-center justify-between gap-3.5 rounded-2xl border border-slate-200/85 bg-white/95 px-5 py-3 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.1)] backdrop-blur-sm dark:border-slate-800/90 dark:bg-slate-900/95 dark:shadow-[0_12px_30px_-14px_rgba(0,0,0,0.6)]">
@@ -1271,8 +1399,8 @@ export function UnicodeBijoyConverter({
           </div>
         )}
 
-        {/* Typography Preview & Usage Reference (Inside Converter Tab) */}
-        {activeTab === "converter" && (
+        {/* View 5: Typography & Bijoy Guide */}
+        {activeTab === "guide" && (
         <section
           id="reference-section"
           className="space-y-6"
