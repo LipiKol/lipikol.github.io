@@ -206,8 +206,12 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u00AE\u0152", "ষ্ক্র"], // ®Œ
   ["M\u0153", "গ্ন"], // Mœ
   ["M\u00A5", "গ্ম"], // M¥
+  ["M\u00A1", "গ্ব"], // M¡
+  ["M^", "গ্ব"],
+  ["M\u00A6", "গ্ব"], // M¦
   ["M\u00AD", "গ্ল"], // M­
   ["M\u00F8", "গ্ল"], // Mø
+  ["N\u0153", "ঘ্ন"], // Nœ
   ["\u2022\u00FF", "ঙ্ক্ষ"], // •ÿ
   ["\u2022\u00B6", "ঙ্ক্ষ"], // •¶
   ["\u00FF\u00A5", "ক্ষ্ম"], // ÿ¥
@@ -221,6 +225,8 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["U\u00A1", "ট্ব"], // U¡
   ["U\u00A5", "ট্ম"], // U¥
   ["\u0161\u2018", "ন্তু"], // š‘
+  ["Y\u0153", "ণ্ণ"], // Yœ
+  ["Y\u00A5", "ণ্ম"], // Y¥
   ["Y^", "ণ্ব"],
   ["Z\u0153", "ত্ন"], // Zœ
   ["Z\u00A5", "ত্ম"], // Z¥
@@ -229,6 +235,7 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u02DCM", "দ্গ"], // ˜M
   ["\u02DCN", "দ্ঘ"], // ˜N
   ["\u02DC\u00A1", "দ্ব"], // ˜¡
+  ["\u2122\u00A2\u00D6", "দ্ভ্র"], // ™¢Ö
   ["\u2122\u00A2", "দ্ভ"], // ™¢
   ["a\u0178", "ধ্ব"], // aŸ
   ["a\u00A1", "ধ্ব"], // a¡
@@ -497,8 +504,12 @@ function rearrangeBijoyToUnicode(str: string): string {
   while (pos < str.length) {
     if (str[pos] === REPH_TOKEN) {
       let j = 0;
-      if (pos - 1 >= 0 && isBanglaBanjonborno(str[pos - 1])) {
+      // Allow optional post-kar (ু, ূ, ৃ) directly before © in traditional Bijoy input (e.g. KZ„©)
+      if (pos - 1 >= 0 && (str[pos - 1] === "ু" || str[pos - 1] === "ূ" || str[pos - 1] === "ৃ")) {
         j = 1;
+      }
+      if (pos - j - 1 >= 0 && isBanglaBanjonborno(str[pos - j - 1])) {
+        j += 1;
         while (pos - j - 1 >= 0) {
           if (
             isBanglaHalant(str[pos - j - 1]) &&
@@ -613,7 +624,7 @@ const KNOWN_BIJOY_WORDS = new Set([
   "feb", "kni", "mgq", "djb", "bvg", "fvj", "evsjv", "gvbyl", "wK", "wZb", "mr",
   "ej", "nj", "Kj", "Pj", "Ki", "Mi", "Pi", "Ri", "Zi", "Wi", "Gi", "Ai", "Bi", "Di",
   "Kjg", "Kgj", "Mgb", "Pjb", "Kib", "Rjb", "eqm", "eQi", "bqb", "mKj",
-  "ZLb", "hLb", "cVb", "ePb",
+  "ZLb", "hLb", "cVb", "ePb", "Lei", "mei", "Rei", "kei",
   // Common uppercase-initial / short Bijoy words
   "B", "D", "G",
   "Av", "GK", "GB", "IB", "KB", "WU", "KU", "PU", "MU", "RU",
@@ -666,6 +677,7 @@ const COMMON_ENGLISH_WORDS = new Set([
   "their", "there", "these", "thing", "think", "those", "three", "times", "title", "today", "tools",
   "total", "touch", "track", "train", "trend", "under", "unicode", "until", "update", "upload",
   "using", "value", "version", "video", "voice", "watch", "water", "where", "which", "while", "white",
+  "view", "views", "viewer", "review", "preview", "overview", "weight", "height",
   "whole", "whose", "window", "windows", "words", "works", "world", "would", "write", "wrong", "years",
   "yellow", "young", "youtube", "facebook", "whatsapp", "instagram", "twitter", "telegram", "linkedin",
 ]);
@@ -677,7 +689,7 @@ const KNOWN_2_LETTER_ACRONYMS = new Set([
   "DC", "UV", "IR", "IQ", "EQ", "DJ", "HP", "LG", "AD", "BC",
 ]);
 
-type TokenClass = "preserve" | "bijoy" | "ambiguous" | "number";
+type TokenClass = "preserve" | "neutral" | "bijoy" | "ambiguous" | "number";
 
 function hasImpossibleBijoyEnglishPattern(core: string): boolean {
   const lower = core.toLowerCase();
@@ -687,12 +699,18 @@ function hasImpossibleBijoyEnglishPattern(core: string): boolean {
   if (/^[^vwxyA]*u/.test(core)) return true; // ঁ without preceding vowel/kar
   if (/(bb|cc|dd|ff|gg|kk|ll|mm|nn|pp|rr|ss|tt|zz)/.test(lower)) return true; // Bijoy uses single-byte conjuncts
   if (
-    /(oo|ee|ou|au|ie|ei|ui|io|ia|oa|oi|ue|eu|ck|qu|wh|sh|th|ph|ch|ing|tion|sion|ment|ness|able|ible|ous|ful|less|version|window)/.test(
+    /(oo|ee|ou|au|ui|io|oa|oi|ue|eu|qu|th|ph|tion|sion|ment|ness|able|ible|ous|ful|less|version|window)/.test(
       lower
     )
   ) {
     return true;
   }
+  // Scoped digraphs/suffixes that avoid valid Bijoy sequences like Dckg (ck), whwb (wh), mshg (sh), Achk (ch), ingvb (ing)
+  if (/([aeiou]ck|^ck)/.test(lower)) return true;
+  if (/^wh[aeiouy]/.test(lower)) return true;
+  if (/(^sh[aeiouy]|[aeiou]sh)/.test(lower)) return true;
+  if (/(^ch[aeiouy]|[aeiou]ch($|[aeiouesd]|ing)|[nr]ch$)/.test(lower)) return true;
+  if (lower.length >= 5 && /ing(s|ly)?$/.test(lower)) return true;
   if (/[aeiou]x($|[tpca])/.test(lower)) return true;
   if (/^w[our]/.test(lower)) return true;
   if (/o[bcdfghjklmnpqrstvwxyz]/.test(lower)) return true; // ড় next to unlikely English consonant cluster
@@ -716,9 +734,9 @@ function isUrlOrEmailToken(token: string): boolean {
 }
 
 function classifyBijoyToken(token: string): TokenClass {
-  // Standalone symbols, bullets, dashes stay untouched
+  // Standalone symbols, bullets, dashes stay untouched without counting as English neighbors
   if (/^[\u2013\u2014\u2022\u25E6\u25AA\u25CF\u2023·-]+$/.test(token)) {
-    return "preserve";
+    return "neutral";
   }
 
   // URLs & emails checked BEFORE & / _ / ~ / | checks (query params & usernames use them)
@@ -735,7 +753,7 @@ function classifyBijoyToken(token: string): TokenClass {
     /[^\u0000-\u007F]/.test(token) &&
     !/[A-Za-z&_`~|]/.test(token)
   ) {
-    return "preserve";
+    return "neutral";
   }
 
   // Definite Bijoy tokens contain core high-ANSI markers or Bijoy symbols (&, _, `, ~, |)
@@ -748,7 +766,7 @@ function classifyBijoyToken(token: string): TokenClass {
     /^[("'[{<\u201C\u2018\u00AB.,;:!?]+|[)"'\]}> \u201D\u2019\u00BB\u2026.,;:!?]+$/g,
     ""
   );
-  if (!core) return "preserve";
+  if (!core) return "neutral";
 
   // Numbers & currency/time/version/range tokens (e.g. 11., 2020–2026, $99.99, (100%))
   if (
@@ -878,30 +896,45 @@ export function convertBijoyToUnicode(
     .map((part, idx) => {
       const cls = classes[idx];
       if (!cls) return part;
-      if (cls === "preserve") return part;
+      if (cls === "preserve" || cls === "neutral") return part;
       if (cls === "bijoy") return convertBijoySegment(part);
 
       // Context resolution for "ambiguous" short words & "number" tokens
       let englishNeighbors = 0;
       let bijoyNeighbors = 0;
+      let immediateLeft: TokenClass | null = null;
+      let immediateRight: TokenClass | null = null;
 
-      // Scan backward up to 3 non-space tokens on the same line
+      // Scan backward up to 3 non-neutral, non-number tokens on the same line
       let seen = 0;
       for (let k = idx - 1; k >= 0 && seen < 3; k--) {
         if (/[\r\n]/.test(parts[k])) break;
         const c = classes[k];
         if (!c) continue;
+        if (c === "neutral") {
+          // Stop crossing dash/bullet boundaries once local clause context is found
+          if (seen > 0) break;
+          continue;
+        }
+        if (c === "number") continue;
+        if (immediateLeft === null) immediateLeft = c;
         seen++;
         if (c === "preserve") englishNeighbors++;
         else if (c === "bijoy") bijoyNeighbors++;
       }
 
-      // Scan forward up to 3 non-space tokens on the same line
+      // Scan forward up to 3 non-neutral, non-number tokens on the same line
       seen = 0;
       for (let k = idx + 1; k < parts.length && seen < 3; k++) {
         if (/[\r\n]/.test(parts[k])) break;
         const c = classes[k];
         if (!c) continue;
+        if (c === "neutral") {
+          if (seen > 0) break;
+          continue;
+        }
+        if (c === "number") continue;
+        if (immediateRight === null) immediateRight = c;
         seen++;
         if (c === "preserve") englishNeighbors++;
         else if (c === "bijoy") bijoyNeighbors++;
@@ -910,12 +943,17 @@ export function convertBijoyToUnicode(
       if (cls === "number") {
         // Currency / decimal / percentage / time stays English if English context or no strong Bijoy anywhere
         if (!hasAnyStrongBijoy) return part;
+        if (/[$€£¥]/.test(part)) return part;
+        if (immediateLeft === "preserve" && immediateRight !== "bijoy") return part;
         if (englishNeighbors > bijoyNeighbors) return part;
-        if (englishNeighbors > 0 && /[$€£¥.:/%+-]/.test(part)) return part;
+        if (englishNeighbors > 0 && /[.:/%+\u2013\u2014-]/.test(part)) return part;
         return convertBijoySegment(part);
       }
 
       // cls === "ambiguous" (e.g. is, me, a, I, my, he, am)
+      if (immediateLeft === "bijoy" && immediateRight === "bijoy") {
+        return convertBijoySegment(part);
+      }
       if (bijoyNeighbors > englishNeighbors && bijoyNeighbors > 0) {
         return convertBijoySegment(part);
       }
@@ -955,14 +993,15 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["প্রু", "cÖæ"],
   ["ব্রু", "eªæ"],
   ["শ্রু", "kÖæ"],
-  ["ঙ্ক", "¼"],
   ["ঙ্ক্ষ", "•ÿ"],
+  ["ঙ্ক", "¼"],
   ["ঙ্খ", "•L"],
   ["ঙ্গ", "½"],
   ["ঙ্ঘ", "•N"],
   ["চ্চ", "”P"],
   ["চ্ছ", "”Q"],
   ["চ্ঞ", "”T"],
+  ["ঘ্ন", "Nœ"],
   ["জ্জ", "¾"],
   ["জ্ঝ", "À"],
   ["জ্ঞ", "Á"],
@@ -978,9 +1017,11 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["ণ্ট", "È"],
   ["ণ্ঠ", "É"],
   ["ণ্ড", "Ð"],
+  ["ণ্ণ", "Yœ"],
+  ["ণ্ম", "Y¥"],
   ["ণ্ব", "Y^"],
-  ["ত্ত", "Ë"],
   ["ত্ত্ব", "Ë¡"],
+  ["ত্ত", "Ë"],
   ["ত্থ", "Ì"],
   ["ত্ন", "Zœ"],
   ["ত্ম", "Z¥"],
@@ -992,6 +1033,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["দ্দ", "Ï"],
   ["দ্ধ", "×"],
   ["দ্ব", "Ø"],
+  ["দ্ভ্র", "™¢Ö"],
   ["দ্ভ", "™¢"],
   ["দ্ম", "Ù"],
   ["ধ্ব", "aŸ"],
@@ -1086,6 +1128,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["গ্ধ", "»"],
   ["গ্ন", "Mœ"],
   ["গ্ম", "M¥"],
+  ["গ্ব", "M¡"],
   ["গ্ল", "Mø"],
 
   // Consonant + u/U special SutonnyMJ ligatures (must precede base consonant + ু)
@@ -1201,15 +1244,35 @@ function rearrangeUnicodeToBijoy(input: string): string {
     .replace(/ো/g, "ো")
     .replace(/ৌ/g, "ৌ");
 
+  // Pass 1: Replace every genuine Reph (র + ্ not preceded by ্/ZWJ/ZWNJ, followed by joinable consonant)
+  // with REPH_TOKEN so pre-kar movement and consecutive Rephs (e.g. পুনর্নির্মাণ, অন্তর্বর্তী) never collide.
+  let marked = "";
+  for (let i = 0; i < str.length; i++) {
+    if (
+      i + 2 < str.length &&
+      str[i] === "র" &&
+      isBanglaHalant(str[i + 1]) &&
+      !isBanglaHalant(str[i - 1] ?? "") &&
+      str[i - 1] !== "\u200D" &&
+      str[i - 1] !== "\u200C" &&
+      isJoinableConsonant(str[i + 2])
+    ) {
+      marked += REPH_TOKEN;
+      i += 1; // Skip ্
+    } else {
+      marked += str[i];
+    }
+  }
+  str = marked;
+
+  // Pass 2: Move every pre-kar (ি, ে, ৈ) before its consonant cluster (stopping cleanly at REPH_TOKEN / barrier)
   let barrier = 0;
   for (let i = 0; i < str.length; i++) {
-    // Move pre-kar (ি, ে, ৈ) before its consonant cluster
     if (isBanglaPreKar(str[i])) {
       let j = 1;
       while (i - j >= 0 && isJoinableConsonant(str[i - j])) {
         if (i - j <= barrier) break;
         if (i - j - 1 >= 0 && isBanglaHalant(str[i - j - 1])) {
-          // Keep j-fala/r-fala/conjunct together; allow ZWJ in র‍্য
           j += 2;
         } else if (
           i - j - 2 >= 0 &&
@@ -1222,7 +1285,6 @@ function rearrangeUnicodeToBijoy(input: string): string {
           break;
         }
       }
-      // Handle র‍্য where র + ZWJ/ZWNJ + ্ + য precedes pre-kar (str[i - j] sits at ZWJ/ZWNJ)
       if (
         i - j - 1 >= 0 &&
         (str[i - j] === "\u200D" || str[i - j] === "\u200C") &&
@@ -1231,55 +1293,41 @@ function rearrangeUnicodeToBijoy(input: string): string {
         j += 1;
       }
 
-      const temp =
+      str =
         str.slice(0, i - j) +
         str[i] +
         str.slice(i - j, i) +
         str.slice(i + 1);
-      str = temp;
       barrier = i + 1;
-      continue;
     }
+  }
 
-    // Move Reph (র + ্, NOT preceded by ্ or ZWJ/ZWNJ) to after target cluster + any pre-kar
-    if (
-      i > 0 &&
-      i < str.length - 1 &&
-      isBanglaHalant(str[i]) &&
-      str[i - 1] === "র" &&
-      !isBanglaHalant(str[i - 2] ?? "") &&
-      str[i - 2] !== "\u200D" &&
-      str[i - 2] !== "\u200C"
-    ) {
-      let j = 1;
-      let foundPreKar = 0;
-      while (i + j < str.length) {
-        if (
-          isJoinableConsonant(str[i + j]) &&
-          isBanglaHalant(str[i + j + 1] ?? "")
+  // Pass 3: Move each REPH_TOKEN after its target (preKar?) + consonant cluster C(্C)* and restore "র্"
+  let pos = 0;
+  while (pos < str.length) {
+    if (str[pos] === REPH_TOKEN) {
+      let targetEnd = pos + 1;
+      if (targetEnd < str.length && isBanglaPreKar(str[targetEnd])) {
+        targetEnd += 1;
+      }
+      if (targetEnd < str.length && isJoinableConsonant(str[targetEnd])) {
+        targetEnd += 1;
+        while (
+          targetEnd + 1 < str.length &&
+          isBanglaHalant(str[targetEnd]) &&
+          isJoinableConsonant(str[targetEnd + 1])
         ) {
-          j += 2;
-        } else if (
-          isJoinableConsonant(str[i + j]) &&
-          isBanglaPreKar(str[i + j + 1] ?? "")
-        ) {
-          foundPreKar = 1;
-          break;
-        } else {
-          break;
+          targetEnd += 2;
         }
       }
-      const temp =
-        str.slice(0, i - 1) +
-        str.slice(i + j + 1, i + j + foundPreKar + 1) +
-        str.slice(i + 1, i + j + 1) +
-        str[i - 1] +
-        str[i] +
-        str.slice(i + j + foundPreKar + 1);
-      str = temp;
-      i += j + foundPreKar;
-      barrier = i + 1;
-      continue;
+      str =
+        str.slice(0, pos) +
+        str.slice(pos + 1, targetEnd) +
+        "র্" +
+        str.slice(targetEnd);
+      pos = targetEnd + 1;
+    } else {
+      pos += 1;
     }
   }
 
