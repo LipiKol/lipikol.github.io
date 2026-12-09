@@ -1,15 +1,25 @@
 import { Moon, Sun } from "lucide-react";
 
+export type WorkspaceTab = "shortcuts" | "converter" | "utilities";
+
 interface TopBarProps {
   theme: "light" | "dark";
+  activeTab: WorkspaceTab;
   onToggleTheme: () => void;
-  onNavigateSection: (sectionId: string) => void;
+  onSelectTab: (tab: WorkspaceTab) => void;
 }
+
+const NAV_TABS: Array<{ id: WorkspaceTab; label: string }> = [
+  { id: "shortcuts", label: "Shortcuts Hub" },
+  { id: "converter", label: "Unicode ↔ Bijoy" },
+  { id: "utilities", label: "Text Utilities" },
+];
 
 export function TopBar({
   theme,
+  activeTab,
   onToggleTheme,
-  onNavigateSection,
+  onSelectTab,
 }: TopBarProps) {
   return (
     <header className="sticky top-0 z-30 w-full border-b border-white/12 bg-gradient-to-r from-[#7f0a0a] via-[#a91515] to-[#c81e1e] text-white shadow-[0_4px_20px_-6px_rgba(127,10,10,0.45)] backdrop-blur-md dark:border-white/10 dark:from-[#310606] dark:via-[#4c0b0b] dark:to-[#681010]">
@@ -19,7 +29,7 @@ export function TopBar({
           href="#top"
           onClick={(e) => {
             e.preventDefault();
-            onNavigateSection("top");
+            onSelectTab("shortcuts");
           }}
           aria-label="LipiKol — লিপিকল"
           className="inline-flex h-10 w-[118px] sm:h-11 sm:w-[132px] items-center justify-center overflow-hidden rounded-xl bg-white shadow-[0_2px_10px_rgba(0,0,0,0.16)] ring-1 ring-white/40 transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white shrink-0"
@@ -32,32 +42,29 @@ export function TopBar({
           />
         </a>
 
-        {/* Zone 2: Clean single-line utility navigation */}
+        {/* Zone 2: Clean Single-Line Top Tab Navigation */}
         <nav
-          aria-label="Converter and text utilities"
-          className="hidden md:flex items-center gap-7 text-[13.5px] font-medium tracking-[0.01em] text-red-50/90"
+          aria-label="PC User Assistant Workspace Tabs"
+          className="hidden md:flex items-center gap-7 text-[13.5px] tracking-[0.01em]"
         >
-          <button
-            type="button"
-            onClick={() => onNavigateSection("converter-section")}
-            className="hover:text-white hover:underline decoration-white/85 underline-offset-[6px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Unicode ↔ Bijoy
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateSection("tools-section")}
-            className="hover:text-white hover:underline decoration-white/85 underline-offset-[6px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Text Utilities
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateSection("reference-section")}
-            className="hover:text-white hover:underline decoration-white/85 underline-offset-[6px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Typography Guide
-          </button>
+          {NAV_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => onSelectTab(tab.id)}
+                className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+                  isActive
+                    ? "font-semibold text-white underline decoration-white decoration-2 underline-offset-[8px]"
+                    : "font-medium text-red-50/80 hover:text-white hover:underline decoration-white/60 underline-offset-[8px]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </nav>
 
         {/* Zone 3: Dark/Light theme toggle */}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Layers } from "lucide-react";
-import { TopBar } from "./components/TopBar";
+import { TopBar, type WorkspaceTab } from "./components/TopBar";
 import { UnicodeBijoyConverter } from "./components/UnicodeBijoyConverter";
 
 export default function App() {
@@ -17,6 +17,8 @@ export default function App() {
     return "light";
   });
 
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("shortcuts");
+
   useEffect(() => {
     const root = document.documentElement;
     if (theme === "dark") {
@@ -31,15 +33,9 @@ export default function App() {
     }
   }, [theme]);
 
-  const handleNavigateSection = (sectionId: string) => {
-    if (sectionId === "top") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+  const handleSelectTab = (tab: WorkspaceTab) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
@@ -49,12 +45,16 @@ export default function App() {
     >
       <TopBar
         theme={theme}
+        activeTab={activeTab}
         onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-        onNavigateSection={handleNavigateSection}
+        onSelectTab={handleSelectTab}
       />
 
       <main className="flex-1">
-        <UnicodeBijoyConverter />
+        <UnicodeBijoyConverter
+          activeTab={activeTab}
+          onSelectTab={handleSelectTab}
+        />
       </main>
 
       <footer className="border-t border-slate-200/80 bg-white py-5 dark:border-slate-800/80 dark:bg-slate-900/70">
@@ -65,7 +65,7 @@ export default function App() {
               LipiKol — লিপিকল
             </span>
           </div>
-          <span>Unicode ↔ Bijoy Converter · Bengali Text Utilities &amp; .DOCX Export</span>
+          <span>পিসি ব্যবহারকারী সহকারী · Shortcuts Hub &amp; Unicode ↔ Bijoy Converter</span>
         </div>
       </footer>
     </div>
