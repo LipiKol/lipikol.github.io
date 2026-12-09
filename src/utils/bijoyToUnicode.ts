@@ -1462,6 +1462,159 @@ export function convertUnicodeToBijoy(unicodeText: string): string {
   return applyContextualBijoyPreKars(output);
 }
 
+export interface BijoyRenderSegment {
+  text: string;
+  kind: "bijoy" | "latin";
+}
+
+function mergeAdjacentSegments(segments: BijoyRenderSegment[]): BijoyRenderSegment[] {
+  const merged: BijoyRenderSegment[] = [];
+  for (const seg of segments) {
+    if (!seg.text) continue;
+    const prev = merged[merged.length - 1];
+    if (prev && prev.kind === seg.kind) {
+      prev.text += seg.text;
+    } else {
+      merged.push({ ...seg });
+    }
+  }
+  return merged;
+}
+
+/**
+ * Convert Unicode Bengali text into mixed-font segments for Bijoy Classic (SutonnyMJ)
+ * preview and .DOCX export so Bengali renders in SutonnyMJ while English words,
+ * ASCII numbers, links, and file names remain crisp in standard Latin/sans font.
+ */
+export function segmentUnicodeForBijoyPreview(unicodeText: string): BijoyRenderSegment[] {
+  if (!unicodeText) return [];
+
+  const rawParts = unicodeText.match(
+    /[\u0964\u0965\u0980-\u09FF\u200C\u200D]+|[^\u0964\u0965\u0980-\u09FF\u200C\u200D]+/g
+  );
+  if (!rawParts) return [];
+
+  const initial: BijoyRenderSegment[] = rawParts.map((part) => {
+    if (/[\u0964\u0965\u0980-\u09FF]/.test(part)) {
+      return { text: convertUnicodeToBijoy(part), kind: "bijoy" };
+    }
+    return { text: part, kind: "latin" };
+  });
+
+  // Merge pure horizontal spaces sandwiched between two Bengali runs so SutonnyMJ word spacing stays natural
+  for (let i = 1; i < initial.length - 1; i++) {
+    if (
+      initial[i].kind === "latin" &&
+      /^[ \t]+$/.test(initial[i].text) &&
+      initial[i - 1].kind === "bijoy" &&
+      initial[i + 1].kind === "bijoy"
+    ) {
+      initial[i].kind = "bijoy";
+    }
+  }
+
+  return mergeAdjacentSegments(initial);
+}
+
+/**
+ * Segment raw Bijoy ANSI text for preview/export, keeping detected English words,
+ * URLs, file names, and English-context numbers in Latin/sans font.
+ */
+export function segmentBijoyTextForPreview(
+  bijoyText: string,
+  preserveEnglish = true
+): BijoyRenderSegment[] {
+  if (!bijoyText) return [];
+  if (!preserveEnglish) {
+    return [{ text: bijoyText, kind: "bijoy" }];
+  }
+
+  const parts = bijoyText.split(/(\s+)/);
+  const classes = parts.map((part) => {
+    if (!part || /^\s+$/.test(part)) return null;
+    return classifyBijoyToken(part);
+  });
+
+  const hasAnyStrongBijoy = classes.some((c) => c === "bijoy");
+
+  const resolvedKinds: Array<"bijoy" | "latin" | "ws"> = parts.map((part, idx) => {
+    const cls = classes[idx];
+    if (!cls) return "ws";
+    if (cls === "preserve") return "latin";
+    if (cls === "neutral") return hasAnyStrongBijoy ? "latin" : "latin";
+    if (cls === "bijoy") return "bijoy";
+
+    let englishNeighbors = 0;
+    let bijoyNeighbors = 0;
+    let immediateLeft: TokenClass | null = null;
+    let immediateRight: TokenClass | null = null;
+
+    let seen = 0;
+    for (let k = idx - 1; k >= 0 && seen < 3; k--) {
+      if (/[\r\n]/.test(parts[k])) break;
+      const c = classes[k];
+      if (!c) continue;
+      if (c === "neutral") {
+        if (seen > 0) break;
+        continue;
+      }
+      if (c === "number") continue;
+      if (immediateLeft === null) immediateLeft = c;
+      seen++;
+      if (c === "preserve") englishNeighbors++;
+      else if (c === "bijoy") bijoyNeighbors++;
+    }
+
+    seen = 0;
+    for (let k = idx + 1; k < parts.length && seen < 3; k++) {
+      if (/[\r\n]/.test(parts[k])) break;
+      const c = classes[k];
+      if (!c) continue;
+      if (c === "neutral") {
+        if (seen > 0) break;
+        continue;
+      }
+      if (c === "number") continue;
+      if (immediateRight === null) immediateRight = c;
+      seen++;
+      if (c === "preserve") englishNeighbors++;
+      else if (c === "bijoy") bijoyNeighbors++;
+    }
+
+    if (cls === "number") {
+      if (!hasAnyStrongBijoy) return "latin";
+      if (/[$€£¥]/.test(part)) return "latin";
+      if (immediateLeft === "preserve" && immediateRight !== "bijoy") return "latin";
+      if (englishNeighbors > bijoyNeighbors) return "latin";
+      if (englishNeighbors > 0 && /[.:/%+\u2013\u2014-]/.test(part)) return "latin";
+      return "bijoy";
+    }
+
+    if (immediateLeft === "bijoy" && immediateRight === "bijoy") {
+      return "bijoy";
+    }
+    if (bijoyNeighbors > englishNeighbors && bijoyNeighbors > 0) {
+      return "bijoy";
+    }
+    return "latin";
+  });
+
+  const segments: BijoyRenderSegment[] = parts.map((part, idx) => {
+    const k = resolvedKinds[idx];
+    if (k === "ws") {
+      const prevKind = idx > 0 ? resolvedKinds[idx - 1] : "latin";
+      const nextKind = idx < parts.length - 1 ? resolvedKinds[idx + 1] : "latin";
+      return {
+        text: part,
+        kind: prevKind === "bijoy" && nextKind === "bijoy" ? "bijoy" : "latin",
+      };
+    }
+    return { text: part, kind: k };
+  });
+
+  return mergeAdjacentSegments(segments);
+}
+
 // ============================================================================
 // 3. BENGALI TEXT UTILITIES
 // ============================================================================

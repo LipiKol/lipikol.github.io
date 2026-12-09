@@ -1,4 +1,4 @@
-import { type DragEvent, useEffect, useRef, useState } from "react";
+import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowRightLeft,
@@ -28,7 +28,10 @@ import {
   convertUnicodeToBijoy,
   fixBengaliPunctuation,
   normalizeBengaliText,
+  segmentBijoyTextForPreview,
+  segmentUnicodeForBijoyPreview,
   stripInvisibleCharacters,
+  type BijoyRenderSegment,
 } from "../utils/bijoyToUnicode";
 import {
   generateConverterDocxBlob,
@@ -170,6 +173,7 @@ export function UnicodeBijoyConverter({
   );
   const [previewSize, setPreviewSize] = useState<15 | 18 | 22>(15);
   const [showBijoyAnsiCode, setShowBijoyAnsiCode] = useState(false);
+  const [isEditingBijoy, setIsEditingBijoy] = useState(false);
   const [copiedTarget, setCopiedTarget] = useState<"unicode" | "bijoy" | null>(null);
   const [toolFeedback, setToolFeedback] = useState<string | null>(null);
   const [downloadingTarget, setDownloadingTarget] = useState<"unicode" | "bijoy" | null>(null);
@@ -240,8 +244,17 @@ export function UnicodeBijoyConverter({
     }, 3200);
   };
 
+  const bijoyPreviewSegments = useMemo<BijoyRenderSegment[]>(() => {
+    if (!bijoyText) return [];
+    if (activeEditor === "unicode") {
+      return segmentUnicodeForBijoyPreview(unicodeText);
+    }
+    return segmentBijoyTextForPreview(bijoyText, preserveEnglish);
+  }, [activeEditor, unicodeText, bijoyText, preserveEnglish]);
+
   const handleUnicodeChange = (nextUnicode: string) => {
     setActiveEditor("unicode");
+    setIsEditingBijoy(false);
     setUnicodeText(nextUnicode);
     setBijoyText(nextUnicode ? convertUnicodeToBijoy(nextUnicode) : "");
   };
@@ -268,6 +281,7 @@ export function UnicodeBijoyConverter({
   const handleClearAll = (focusTarget?: "unicode" | "bijoy") => {
     setUnicodeText("");
     setBijoyText("");
+    setIsEditingBijoy(false);
     setCopiedTarget(null);
     setUploadNotice(null);
     removeDraftStorage();
@@ -379,7 +393,12 @@ export function UnicodeBijoyConverter({
         target === "bijoy"
           ? "LipiKol - Bijoy ANSI Document"
           : "LipiKol - Unicode Bengali Document";
-      const blob = await generateConverterDocxBlob(textToSave, targetFont, title);
+      const blob = await generateConverterDocxBlob(
+        textToSave,
+        targetFont,
+        title,
+        target === "bijoy" ? bijoyPreviewSegments : undefined
+      );
       const filename =
         target === "bijoy"
           ? "lipikol_bijoy_sutonnymj.docx"
@@ -938,7 +957,10 @@ export function UnicodeBijoyConverter({
                   >
                     <button
                       type="button"
-                      onClick={() => setShowBijoyAnsiCode(false)}
+                      onClick={() => {
+                        setShowBijoyAnsiCode(false);
+                        setIsEditingBijoy(false);
+                      }}
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                         !showBijoyAnsiCode
                           ? "bg-white text-red-700 shadow-xs dark:bg-slate-950 dark:text-red-400"
@@ -959,6 +981,28 @@ export function UnicodeBijoyConverter({
                       ANSI কোড
                     </button>
                   </div>
+
+                  {!showBijoyAnsiCode && bijoyText && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isEditingBijoy) {
+                          setIsEditingBijoy(false);
+                        } else {
+                          setIsEditingBijoy(true);
+                          requestAnimationFrame(() => bijoyTextareaRef.current?.focus());
+                        }
+                      }}
+                      title={
+                        isEditingBijoy
+                          ? "সুরক্ষিত SutonnyMJ + English প্রিভিউ দেখুন"
+                          : "বিজয় টেক্সট সরাসরি এডিট বা পেস্ট করুন"
+                      }
+                      className="rounded-xl border border-slate-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs transition-colors hover:border-red-300 hover:text-red-700 whitespace-nowrap cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:text-red-400"
+                    >
+                      {isEditingBijoy ? "প্রিভিউ" : "এডিট"}
+                    </button>
+                  )}
 
                   <div
                     role="group"
@@ -997,23 +1041,70 @@ export function UnicodeBijoyConverter({
               </div>
 
               <div className="relative flex flex-1 flex-col">
-                <textarea
-                  ref={bijoyTextareaRef}
-                  value={bijoyText}
-                  onChange={(e) => handleBijoyChange(e.target.value)}
-                  spellCheck={false}
-                  style={
-                    showBijoyAnsiCode
-                      ? undefined
-                      : { fontSize: `${bijoyFontSize}px` }
-                  }
-                  placeholder="এখানে Bijoy (SutonnyMJ) টেক্সট পেস্ট করুন, .txt / .docx ড্রপ করুন অথবা ইউনিকোড বক্সে লিখুন..."
-                  className={`min-h-[330px] sm:min-h-[360px] w-full flex-1 resize-y bg-slate-50/45 p-5 text-slate-900 placeholder:text-slate-400 focus:outline-none dark:bg-slate-950/55 dark:text-slate-100 dark:placeholder:text-slate-500 ${
-                    showBijoyAnsiCode
-                      ? "font-mono text-[14.5px] leading-[1.8]"
-                      : "font-sutonnymj leading-[1.85]"
-                  }`}
-                />
+                {!showBijoyAnsiCode && !isEditingBijoy && bijoyText.length > 0 ? (
+                  <div
+                    role="region"
+                    aria-label="Bijoy Classic SutonnyMJ preview"
+                    tabIndex={0}
+                    onDoubleClick={() => {
+                      setIsEditingBijoy(true);
+                      requestAnimationFrame(() => bijoyTextareaRef.current?.focus());
+                    }}
+                    onPaste={(e) => {
+                      const pasted = e.clipboardData?.getData("text/plain");
+                      if (pasted !== undefined) {
+                        e.preventDefault();
+                        handleBijoyChange(pasted);
+                      }
+                    }}
+                    className="min-h-[330px] sm:min-h-[360px] w-full flex-1 overflow-y-auto bg-slate-50/45 p-5 text-slate-900 whitespace-pre-wrap break-words focus:outline-none dark:bg-slate-950/55 dark:text-slate-100"
+                  >
+                    {bijoyPreviewSegments.map((seg, idx) =>
+                      seg.kind === "bijoy" ? (
+                        <span
+                          key={idx}
+                          className="font-sutonnymj leading-[1.85]"
+                          style={{ fontSize: `${bijoyFontSize}px` }}
+                        >
+                          {seg.text}
+                        </span>
+                      ) : (
+                        <span
+                          key={idx}
+                          className="font-sans leading-[1.85]"
+                          style={{
+                            fontSize: `${Math.max(13, Math.round(bijoyFontSize * 0.78))}px`,
+                          }}
+                        >
+                          {seg.text}
+                        </span>
+                      )
+                    )}
+                  </div>
+                ) : (
+                  <textarea
+                    ref={bijoyTextareaRef}
+                    value={bijoyText}
+                    onChange={(e) => handleBijoyChange(e.target.value)}
+                    onBlur={() => {
+                      if (!showBijoyAnsiCode) {
+                        setIsEditingBijoy(false);
+                      }
+                    }}
+                    spellCheck={false}
+                    style={
+                      showBijoyAnsiCode
+                        ? undefined
+                        : { fontSize: `${bijoyFontSize}px` }
+                    }
+                    placeholder="এখানে Bijoy (SutonnyMJ) টেক্সট পেস্ট করুন, .txt / .docx ড্রপ করুন অথবা ইউনিকোড বক্সে লিখুন..."
+                    className={`min-h-[330px] sm:min-h-[360px] w-full flex-1 resize-y bg-slate-50/45 p-5 text-slate-900 placeholder:text-slate-400 focus:outline-none dark:bg-slate-950/55 dark:text-slate-100 dark:placeholder:text-slate-500 ${
+                      showBijoyAnsiCode
+                        ? "font-mono text-[14.5px] leading-[1.8]"
+                        : "font-sutonnymj leading-[1.85]"
+                    }`}
+                  />
+                )}
 
                 {dragTarget === "bijoy" && (
                   <div className="pointer-events-none absolute inset-3 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-red-500 bg-red-50/90 text-center backdrop-blur-[1px] dark:bg-red-950/85">
@@ -1039,7 +1130,7 @@ export function UnicodeBijoyConverter({
                     ? uploadNotice.message
                     : showBijoyAnsiCode
                     ? "Raw Bijoy ANSI (SutonnyMJ)"
-                    : "SutonnyMJ প্রিভিউ · কপি/ডাউনলোডে ANSI যাবে"}
+                    : "SutonnyMJ + English সুরক্ষিত প্রিভিউ · ডাবল-ক্লিক বা এডিট চাপুন"}
                 </span>
 
                 <div className="flex flex-wrap items-center gap-2">
