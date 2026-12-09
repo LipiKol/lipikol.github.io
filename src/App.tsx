@@ -45,7 +45,7 @@ export default function App() {
   return (
     <div
       id="top"
-      className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+      className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900 dark:bg-[#090d16] dark:text-slate-100"
     >
       <TopBar
         theme={theme}
@@ -57,11 +57,11 @@ export default function App() {
         <UnicodeBijoyConverter />
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-4 dark:border-slate-800 dark:bg-slate-950">
+      <footer className="border-t border-slate-200/80 bg-white py-5 dark:border-slate-800/80 dark:bg-slate-900/70">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:px-6 lg:px-8 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <Layers className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
-            <span className="font-semibold text-slate-700 dark:text-slate-200">
+            <span className="font-semibold text-slate-800 dark:text-slate-100">
               LipiKol — লিপিকল
             </span>
           </div>

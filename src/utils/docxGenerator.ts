@@ -16,6 +16,8 @@ export async function generateConverterDocxBlob(
   const normalized = (text || "").replace(/\r\n/g, "\n").trim();
   const blocks = normalized ? normalized.split(/\n{2,}/) : [""];
 
+  const fontSizeHalfPoints = fontFamily === "SutonnyMJ" ? 28 : 24;
+
   const paragraphs: Paragraph[] = blocks.map((block) => {
     const lines = block.split("\n");
     const runs: TextRun[] = [];
@@ -26,7 +28,7 @@ export async function generateConverterDocxBlob(
       runs.push(
         new TextRun({
           text: line,
-          size: 24,
+          size: fontSizeHalfPoints,
           font: {
             ascii: fontFamily,
             hAnsi: fontFamily,
@@ -55,7 +57,7 @@ export async function generateConverterDocxBlob(
               cs: fontFamily,
               eastAsia: fontFamily,
             },
-            size: 24,
+            size: fontSizeHalfPoints,
           },
           paragraph: {
             spacing: {

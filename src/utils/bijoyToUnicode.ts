@@ -161,6 +161,8 @@ const BIJOY_PRE_REPLACEMENTS: Array<[string, string]> = [
   ["\u201E&", "\u201E"],
   ["\u2021u", "u\u2021"],
   ["\u2020u", "u\u2020"],
+  ["\u2030u", "u\u2030"],
+  ["\u02C6u", "u\u02C6"],
   ["wu", "uw"],
 ];
 
@@ -1351,6 +1353,83 @@ function rearrangeUnicodeToBijoy(input: string): string {
   return str;
 }
 
+// Zero/one-width combining marks in SutonnyMJ.ttf that attach below/above a base consonant
+// without advancing cursor position or breaking the base consonant's top-right matra serif.
+const BIJOY_ZERO_ADV_SUFFIXES = new Set([
+  "y", "z", "~", "\u0192", "\u201A", "\u201E", "\u2026", "u",
+  "\u00A9", "\u00D6", "\u00AA", "\u00AB", "\u00A1", "^", "\u00A6",
+  "\u00F8", "\u00AC", "\u0153", "\u00A3", "\u00A2", "\u00CD", "\u00E8", "\u00BF",
+]);
+
+// SutonnyMJ glyphs whose contour has a top-right horizontal matra serif extending to/past advanceWidth
+const BIJOY_WITH_RIGHT_MATRA = new Set([
+  "A", "B", "C", "D", "E", "F", "K", "L", "M", "N", "P", "Q", "R", "S",
+  "U", "V", "W", "X", "Y", "Z", "_", "`", "a", "b", "c", "d", "e", "f",
+  "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "v", "w", "x",
+  "\u00A8", "\u2022", "\u201D", "\u0161", "\u203A", "\u00AF", "\u00A4",
+  "\u02DC", "\u2122", "\u00AE", "\u00FA",
+  "\u00B0", "\u00B1", "\u00B2", "\u00B3", "\u00B4", "\u00B5", "\u00B6",
+  "\u00FF", "\u00B7", "\u00B9", "\u00BA", "\u00BB", "\u00BC", "\u00BD",
+  "\u00BE", "\u00C0", "\u00C1", "\u00C6", "\u00C7", "\u00C8", "\u00C9",
+  "\u00CB", "\u00CC", "\u00CE", "\u00CF", "\u00D7", "\u00D8", "\u00D9",
+  "\u00DA", "\u00DB", "\u00DC", "\u00DD", "\u00DE", "\u00DF", "\u00E0",
+  "\u00E1", "\u00E2", "\u00E3", "\u00E4", "\u00E5", "\u00E7", "\u00E9",
+  "\u00EA", "\u00EB", "\u00EC", "\u00ED", "\u00EE", "\u00F0", "\u00F1",
+  "\u00F3", "\u00F4", "\u00F5", "\u00F6", "\u00F7", "\u00F9", "\u00FB",
+  "\u00FC", "\u00FD", "\u00FE",
+]);
+
+// SutonnyMJ glyphs whose contour has a top-left matra stub (xMin <= -20 at y=505..570)
+// that connects cleanly with ‡ / ‰ without colliding into open-top or ardha-matra glyphs
+const BIJOY_WITH_LEFT_MATRA = new Set([
+  "K", "N", "P", "Q", "R", "S", "U", "V", "W", "X", "Z", "`", "b", "d",
+  "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
+  "\u2022", "\u201D", "\u0161", "\u203A", "\u00AE", "\u00AF", "\u00A4",
+  "\u02DC", "\u2122", "\u2039", "\u0152",
+  "\u00B0", "\u00B1", "\u00B2", "\u00B3", "\u00B4", "\u00B5", "\u00B6",
+  "\u00FF", "\u00B7", "\u00BC", "\u00BD", "\u00BE", "\u00C0", "\u00C1",
+  "\u00C6", "\u00C7", "\u00CA", "\u00CB", "\u00CE", "\u00CF", "\u00D7",
+  "\u00D8", "\u00D9", "\u00DA", "\u00DB", "\u00DC", "\u00DD", "\u00E1",
+  "\u00E2", "\u00E3", "\u00E4", "\u00E5", "\u00E7", "\u00E9", "\u00EA",
+  "\u00EB", "\u00EC", "\u00ED", "\u00EE", "\u00F0", "\u00F1", "\u00F2",
+  "\u00F3", "\u00F4", "\u00F5", "\u00F6", "\u00F7", "\u00F9", "\u00FB",
+  "\u00FC", "\u00FD", "\u00FE",
+]);
+
+/**
+ * Use barless SutonnyMJ pre-kar glyphs († for ে, ˆ for ৈ) at word start,
+ * after punctuation/non-matra characters, and before ardha-matra/open-top consonants
+ * (খ, গ, থ, ধ, প, ণ, ঙ, ঞ, গু, শু, etc.), reserving bridging ‡ / ‰ strictly for
+ * medial positions where both adjacent Bengali glyphs carry top matra bars.
+ */
+function applyContextualBijoyPreKars(bijoy: string): string {
+  let result = "";
+  for (let i = 0; i < bijoy.length; i++) {
+    const ch = bijoy[i];
+    if (ch !== "\u2021" && ch !== "\u2020" && ch !== "\u2030" && ch !== "\u02C6") {
+      result += ch;
+      continue;
+    }
+
+    let prevIdx = i - 1;
+    while (prevIdx >= 0 && BIJOY_ZERO_ADV_SUFFIXES.has(bijoy[prevIdx])) {
+      prevIdx -= 1;
+    }
+    const prevBase = prevIdx >= 0 ? bijoy[prevIdx] : "";
+    const nextChar = i + 1 < bijoy.length ? bijoy[i + 1] : "";
+
+    const canBridge =
+      BIJOY_WITH_RIGHT_MATRA.has(prevBase) && BIJOY_WITH_LEFT_MATRA.has(nextChar);
+
+    if (ch === "\u2021" || ch === "\u2020") {
+      result += canBridge ? "\u2021" : "\u2020"; // ‡ medially, † cleanly otherwise
+    } else {
+      result += canBridge ? "\u2030" : "\u02C6"; // ‰ medially, ˆ cleanly otherwise
+    }
+  }
+  return result;
+}
+
 export function convertUnicodeToBijoy(unicodeText: string): string {
   if (!unicodeText) return "";
 
@@ -1374,7 +1453,7 @@ export function convertUnicodeToBijoy(unicodeText: string): string {
     }
   }
 
-  return output;
+  return applyContextualBijoyPreKars(output);
 }
 
 // ============================================================================
