@@ -525,12 +525,12 @@ export function UnicodeBijoyConverter({
 
       {/* Main Content Container Pulled Gently Above the Fold */}
       <div className="relative z-10 mx-auto -mt-7 max-w-[1440px] px-4 sm:-mt-9 sm:px-6 lg:px-8 space-y-7">
-        {/* Primary 5-Tab Workspace Navigation Bar (Visible on Desktop & Mobile) */}
-        <div className="flex items-center justify-between gap-4">
+        {/* Primary Centered 5-Tab Workspace Navigation Bar */}
+        <div className="flex justify-center">
           <div
             role="tablist"
             aria-label="Workspace tabs"
-            className="inline-flex w-full lg:w-auto items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95"
+            className="inline-flex max-w-full flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto rounded-full border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.16)] backdrop-blur-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.65)]"
           >
             {(
               [
@@ -550,14 +550,14 @@ export function UnicodeBijoyConverter({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onSelectTab(tab.id)}
-                  className={`inline-flex flex-1 lg:flex-initial items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-red-600 ${
+                  className={`inline-flex h-9 flex-row items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold leading-none transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
                     isActive
-                      ? "bg-red-600 text-white shadow-xs"
-                      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                      ? "bg-red-600 text-white shadow-[0_4px_12px_-2px_rgba(220,38,38,0.45)]"
+                      : "text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{tab.label}</span>
+                  <span className="leading-none whitespace-nowrap">{tab.label}</span>
                 </button>
               );
             })}
@@ -568,167 +568,106 @@ export function UnicodeBijoyConverter({
         {activeTab === "home" && (
           <section
             aria-label="All LipiKol features"
-            className="grid grid-cols-1 gap-5 md:grid-cols-2"
+            className="grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch"
           >
-            {/* Card 1: Unicode <-> Bijoy Classic Converter */}
-            <button
-              type="button"
-              onClick={() => onSelectTab("converter")}
-              className="group flex flex-col justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-6 text-left shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_16px_36px_-16px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/45"
-            >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-600 dark:border-red-500/25 dark:bg-red-950/45 dark:text-red-400">
-                    <ArrowRightLeft className="h-5 w-5" aria-hidden="true" />
+            {(
+              [
+                {
+                  tab: "converter" as const,
+                  icon: ArrowRightLeft,
+                  title: "Unicode ↔ Bijoy Classic Converter",
+                  description:
+                    "লিখুন বা ফাইল ছাড়ুন—সঙ্গে সঙ্গে রূপান্তর ও SutonnyMJ প্রিভিউ পান।",
+                  tags: ["Live Sync", ".txt / .docx", "Auto Save"],
+                  cta: "কনভার্টার খুলুন",
+                  statusText: hasAnyText
+                    ? `Draft · ${unicodeStats.words}w`
+                    : undefined,
+                },
+                {
+                  tab: "shortcuts" as const,
+                  icon: Command,
+                  title: "Shortcuts Hub (পিসি ও সফটওয়্যার শর্টকাট)",
+                  description:
+                    "Windows, Word, Excel, PowerPoint, Photoshop ও Illustrator শর্টকাট খুঁজুন ও এক ক্লিকে কপি করুন।",
+                  tags: ["73+ Shortcuts", "One-Click Copy"],
+                  cta: "শর্টকাট খুলুন",
+                  statusText: undefined,
+                },
+                {
+                  tab: "utilities" as const,
+                  icon: Wand2,
+                  title: "Bengali Text Utilities",
+                  description:
+                    "অদৃশ্য চিহ্ন, বাড়তি স্পেস ও ভাঙা বর্ণ পরিষ্কার করে লেখা ঝরঝরে করুন।",
+                  tags: ["Clean Text", "Normalize", "Quick Insert"],
+                  cta: "টুলস খুলুন",
+                  statusText: undefined,
+                },
+                {
+                  tab: "guide" as const,
+                  icon: BookOpen,
+                  title: "Typography & Bijoy Guide",
+                  description:
+                    "যুক্তাক্ষর, কার-ফলা ও SutonnyMJ ব্যবহারের সহজ নিয়ম ও কিবোর্ড সহায়িকা দেখুন।",
+                  tags: ["SutonnyMJ", "Keymap & Rules"],
+                  cta: "গাইড দেখুন",
+                  statusText: undefined,
+                },
+              ] as const
+            ).map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.tab}
+                  type="button"
+                  onClick={() => onSelectTab(card.tab)}
+                  className="group flex h-full flex-col justify-between gap-5 rounded-2xl border border-slate-200/85 bg-white p-6 text-left shadow-[0_12px_32px_-16px_rgba(15,23,42,0.09)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300/90 hover:shadow-[0_20px_42px_-18px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800/90 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/50"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-red-100/90 bg-gradient-to-br from-red-50 to-rose-50/70 text-red-600 shadow-2xs transition-all duration-150 group-hover:scale-[1.03] group-hover:border-red-600 group-hover:from-red-600 group-hover:to-red-600 group-hover:text-white dark:border-red-500/25 dark:from-red-950/60 dark:to-red-900/25 dark:text-red-400 dark:group-hover:border-red-500 dark:group-hover:from-red-600 dark:group-hover:to-red-600 dark:group-hover:text-white">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </div>
+
+                      {card.statusText && (
+                        <span className="font-mono-tabular text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                          {card.statusText}
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <h2 className="font-display text-[17px] font-bold tracking-tight text-slate-900 transition-colors group-hover:text-red-700 dark:text-slate-50 dark:group-hover:text-red-400">
+                        {card.title}
+                      </h2>
+                      <p className="mt-2 font-bengali text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+                        {card.description}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      {card.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-lg border border-slate-200/85 bg-slate-50/90 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-slate-600 whitespace-nowrap dark:border-slate-700/80 dark:bg-slate-950/80 dark:text-slate-300"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  <span className="font-mono-tabular text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {hasAnyText
-                      ? `Draft saved · ${unicodeStats.words}w`
-                      : "Live sync · .txt / .docx"}
-                  </span>
-                </div>
 
-                <div>
-                  <h2 className="font-display text-base font-bold tracking-tight text-slate-900 group-hover:text-red-700 transition-colors dark:text-slate-50 dark:group-hover:text-red-400">
-                    Unicode ↔ Bijoy Classic (SutonnyMJ) Converter
-                  </h2>
-                  <p className="mt-1 font-bengali text-xs font-medium text-slate-500 dark:text-slate-400">
-                    লাইভ বাংলা কনভার্টার ও .txt/.docx এক্সপোর্ট
-                  </p>
-                  <p className="mt-2.5 font-bengali text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                    যেকোনো বক্সে লিখুন, পেস্ট করুন বা ফাইল ড্রপ করুন—অন্য বক্সে সঙ্গে সঙ্গে রূপান্তর হবে। আসল{" "}
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">SutonnyMJ</span>{" "}
-                    বাংলা প্রিভিউ, ফন্ট সাইজ জুম এবং স্বয়ংক্রিয় খসড়া সংরক্ষণ সুবিধা।
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
-                <span>কনভার্টার খুলুন · Open Converter</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </div>
-            </button>
-
-            {/* Card 2: Shortcuts Hub */}
-            <button
-              type="button"
-              onClick={() => onSelectTab("shortcuts")}
-              className="group flex flex-col justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-6 text-left shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_16px_36px_-16px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/45"
-            >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-600 dark:border-red-500/25 dark:bg-red-950/45 dark:text-red-400">
-                    <Command className="h-5 w-5" aria-hidden="true" />
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 font-bengali text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
+                    <span>{card.cta}</span>
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
                   </div>
-                  <span className="font-mono-tabular text-xs font-medium text-slate-500 dark:text-slate-400">
-                    73 shortcuts · 6 categories
-                  </span>
-                </div>
-
-                <div>
-                  <h2 className="font-display text-base font-bold tracking-tight text-slate-900 group-hover:text-red-700 transition-colors dark:text-slate-50 dark:group-hover:text-red-400">
-                    Shortcuts Hub (সফটওয়্যার ও পিসি শর্টকাট)
-                  </h2>
-                  <p className="mt-1 font-bengali text-xs font-medium text-slate-500 dark:text-slate-400">
-                    PC/Windows, MS Word, Excel, PowerPoint, Photoshop ও Illustrator শর্টকাট
-                  </p>
-                  <p className="mt-2.5 font-bengali text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                    দৈনন্দিন পিসি ও অফিস-ডিজাইন কাজের সবচেয়ে দরকারি কীবোর্ড শর্টকাট। ক্যাটাগরি ফিল্টার ও দ্রুত সার্চ করে যেকোনো শর্টকাটে ক্লিক করলেই কপি হবে।
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
-                <span>শর্টকাট হাব খুলুন · Open Shortcuts Hub</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </div>
-            </button>
-
-            {/* Card 3: Bengali Text Utilities */}
-            <button
-              type="button"
-              onClick={() => onSelectTab("utilities")}
-              className="group flex flex-col justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-6 text-left shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_16px_36px_-16px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/45"
-            >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-600 dark:border-red-500/25 dark:bg-red-950/45 dark:text-red-400">
-                    <Wand2 className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <span className="font-mono-tabular text-xs font-medium text-slate-500 dark:text-slate-400">
-                    6 tools · Quick insert
-                  </span>
-                </div>
-
-                <div>
-                  <h2 className="font-display text-base font-bold tracking-tight text-slate-900 group-hover:text-red-700 transition-colors dark:text-slate-50 dark:group-hover:text-red-400">
-                    Bengali Text Utilities
-                  </h2>
-                  <p className="mt-1 font-bengali text-xs font-medium text-slate-500 dark:text-slate-400">
-                    অদৃশ্য চিহ্ন মোছা, টেক্সট পরিমার্জন ও যুক্তাক্ষর ইনসার্ট
-                  </p>
-                  <p className="mt-2.5 font-bengali text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                    ভাঙা ও অদৃশ্য ক্যারেক্টার মোছা,{" "}
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">য়/ড়/ঢ়/ো</span>{" "}
-                    স্বাভাবিক করা, দাঁড়ি (<span className="font-semibold text-slate-800 dark:text-slate-100">।</span>) ও স্পেস পরিষ্কার এবং <span className="font-mono-tabular">0-9 ↔ ০-৯</span> রূপান্তর।
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
-                <span>টেক্সট ইউটিলিটিজ খুলুন · Open Utilities</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </div>
-            </button>
-
-            {/* Card 4: Typography & Bijoy Guide */}
-            <button
-              type="button"
-              onClick={() => onSelectTab("guide")}
-              className="group flex flex-col justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-6 text-left shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-[0_16px_36px_-16px_rgba(220,38,38,0.18)] focus-visible:outline-2 focus-visible:outline-red-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] dark:hover:border-red-500/45"
-            >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-600 dark:border-red-500/25 dark:bg-red-950/45 dark:text-red-400">
-                    <BookOpen className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <span className="font-mono-tabular text-xs font-medium text-slate-500 dark:text-slate-400">
-                    SutonnyMJ · Keymaps
-                  </span>
-                </div>
-
-                <div>
-                  <h2 className="font-display text-base font-bold tracking-tight text-slate-900 group-hover:text-red-700 transition-colors dark:text-slate-50 dark:group-hover:text-red-400">
-                    Typography &amp; Bijoy Guide
-                  </h2>
-                  <p className="mt-1 font-bengali text-xs font-medium text-slate-500 dark:text-slate-400">
-                    বাংলা টাইপিং ও যুক্তাক্ষর নির্দেশিকা
-                  </p>
-                  <p className="mt-2.5 font-bengali text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                    Unicode ও Bijoy Classic (
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">SutonnyMJ</span>
-                    ) ফন্ট ব্যবহারের নিয়ম, জরুরি কার-ফলা ও যুক্তাক্ষরের কীবোর্ড শর্টকাট এবং লাইভ প্রিন্ট প্রিভিউ।
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-semibold text-red-700 dark:border-slate-800/90 dark:text-red-400">
-                <span>টাইপোগ্রাফি গাইড দেখুন · Open Guide</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </div>
-            </button>
+                </button>
+              );
+            })}
           </section>
         )}
 
