@@ -526,11 +526,11 @@ export function UnicodeBijoyConverter({
       {/* Main Content Container Pulled Gently Above the Fold */}
       <div className="relative z-10 mx-auto -mt-7 max-w-[1440px] px-4 sm:-mt-9 sm:px-6 lg:px-8 space-y-7">
         {/* Primary Centered 5-Tab Workspace Navigation Bar */}
-        <div className="flex justify-center">
+        <div className="flex justify-center px-1 sm:px-3 lg:px-0">
           <div
             role="tablist"
             aria-label="Workspace tabs"
-            className="inline-flex max-w-full flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto rounded-full border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.16)] backdrop-blur-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.65)]"
+            className="inline-flex max-w-full flex-wrap justify-center lg:flex-nowrap items-center gap-1.5 sm:gap-2 rounded-2xl lg:rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-2 sm:px-3.5 sm:py-2 lg:px-2 lg:py-1.5 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.16)] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.65)]"
           >
             {(
               [
@@ -550,13 +550,13 @@ export function UnicodeBijoyConverter({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onSelectTab(tab.id)}
-                  className={`inline-flex h-9 flex-row items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold leading-none transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
+                  className={`inline-flex h-8 sm:h-9 flex-row items-center justify-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-3.5 lg:px-4 text-[11.5px] sm:text-xs font-semibold leading-none transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
                     isActive
                       ? "bg-red-600 text-white shadow-[0_4px_12px_-2px_rgba(220,38,38,0.45)]"
                       : "text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />
                   <span className="leading-none whitespace-nowrap">{tab.label}</span>
                 </button>
               );
@@ -679,16 +679,16 @@ export function UnicodeBijoyConverter({
           <div className="space-y-6">
             <section id="converter-section" className="space-y-5">
               {/* Options Bar (No Mode Tabs — Both Editors Always Live) */}
-              <div className="flex flex-wrap items-center justify-between gap-3.5 rounded-2xl border border-slate-200/85 bg-white/95 px-5 py-3 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.1)] backdrop-blur-sm dark:border-slate-800/90 dark:bg-slate-900/95 dark:shadow-[0_12px_30px_-14px_rgba(0,0,0,0.6)]">
-            <div className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300">
-              <Info className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5 rounded-2xl border border-slate-200/85 bg-white/95 px-4 py-3.5 sm:px-5 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.1)] backdrop-blur-sm dark:border-slate-800/90 dark:bg-slate-900/95 dark:shadow-[0_12px_30px_-14px_rgba(0,0,0,0.6)]">
+            <div className="flex items-start sm:items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+              <Info className="mt-0.5 sm:mt-0 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
               <span className="font-bengali leading-relaxed">
                 ইংরেজি, সংখ্যা, লিংক/ইমেইল, আরবি ও অন্য ভাষা অক্ষত থাকে · ব্রাউজারে লেখা স্বয়ংক্রিয় সেভ থাকে।
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+            <div className="flex w-full flex-wrap items-center justify-between gap-x-5 gap-y-2.5 sm:justify-start lg:w-auto">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={preserveEnglish}
@@ -698,7 +698,7 @@ export function UnicodeBijoyConverter({
                 <span>Keep English &amp; Other Languages</span>
               </label>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <label
                   htmlFor="converter-docx-font"
                   className="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap"
