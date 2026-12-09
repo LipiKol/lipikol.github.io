@@ -36,6 +36,7 @@ import {
   type DocxFontOption,
 } from "../utils/docxGenerator";
 import { extractTextFromUploadedFile } from "../utils/fileReader";
+import { QuickScratchpad } from "./QuickScratchpad";
 import { ShortcutsHub } from "./ShortcutsHub";
 import type { WorkspaceTab } from "./TopBar";
 
@@ -1483,6 +1484,8 @@ export function UnicodeBijoyConverter({
           </div>
         </section>
         )}
+
+        <QuickScratchpad />
       </div>
     </div>
   );
