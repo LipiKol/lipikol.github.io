@@ -686,13 +686,15 @@ const COMMON_ENGLISH_WORDS = new Set([
   "view", "views", "viewer", "review", "preview", "overview", "weight", "height",
   "whole", "whose", "window", "windows", "words", "works", "world", "would", "write", "wrong", "years",
   "yellow", "young", "youtube", "facebook", "whatsapp", "instagram", "twitter", "telegram", "linkedin",
+  "ctrl", "alt", "esc", "tab", "cmd", "fn", "pgup", "pgdn",
+  "ipad", "iphone", "ios", "imac", "icloud", "macos", "pwa", "seo", "sans", "serif", "mono",
 ]);
 
 const KNOWN_2_LETTER_ACRONYMS = new Set([
   "AI", "UI", "UX", "HD", "OK", "TV", "PC", "OS", "IP", "ID", "HR", "PR", "IT", "CS",
   "DB", "QA", "CV", "PM", "AM", "US", "UK", "UN", "EU", "BD", "KB", "MB", "GB", "TB",
   "PX", "EM", "VR", "AR", "ML", "DL", "JS", "TS", "CI", "CD", "VS", "FX", "FM", "AC",
-  "DC", "UV", "IR", "IQ", "EQ", "DJ", "HP", "LG", "AD", "BC",
+  "DC", "UV", "IR", "IQ", "EQ", "DJ", "HP", "LG", "AD", "BC", "MS", "SW", "IO", "FN",
 ]);
 
 type TokenClass = "preserve" | "neutral" | "bijoy" | "ambiguous" | "number";
@@ -730,7 +732,7 @@ function isUrlOrEmailToken(token: string): boolean {
   if (/^(https?:\/\/|ftp:\/\/|www\.)\S+$/i.test(trimmed)) return true;
   if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/i.test(trimmed)) return true;
   if (
-    /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.(com|org|net|edu|gov|io|bd|info|co|app|dev|ai|me|uk|in|us|ca|de|fr|jp|pdf|docx|xlsx|pptx|txt|csv|json|xml|html|css|js|ts|png|jpg|jpeg|webp|svg|gif|mp3|mp4|zip)(\/[^\s]*)?$/i.test(
+    /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.(com|org|net|edu|gov|io|bd|info|co|app|dev|ai|me|uk|in|us|ca|de|fr|jp|pdf|docx|xlsx|pptx|txt|csv|json|xml|html|css|js|ts|tsx|jsx|png|jpg|jpeg|webp|svg|gif|ico|avif|mp3|mp4|zip|webmanifest|ttf|otf|woff|woff2|md|yml|yaml|env|log|sql|py|java|kt|go|rs)(\/[^\s]*)?$/i.test(
       trimmed
     )
   ) {
@@ -815,6 +817,10 @@ function classifyBijoyToken(token: string): TokenClass {
   }
 
   if (COMMON_ENGLISH_WORDS.has(core.toLowerCase())) {
+    return "preserve";
+  }
+
+  if (/^[ie][A-Z][A-Za-z0-9]+$/.test(core)) {
     return "preserve";
   }
 
