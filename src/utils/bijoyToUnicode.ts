@@ -292,6 +292,10 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u00AF^", "স্ব"], // ¯^
   ["\u00AF\u00A7", "স্ম"], // ¯§
   ["n\u00E8", "হ্ণ"], // nè
+  ["n\u00A1", "হ্ব"], // n¡
+  ["n\u0178", "হ্ব"], // nŸ
+  ["n\u00A6", "হ্ব"], // n¦
+  ["n^", "হ্ব"],
   ["n\u00AC", "হ্ল"], // n¬
   ["n\u00A5", "হ্ম"], // n¥
 
@@ -747,6 +751,15 @@ function classifyBijoyToken(token: string): TokenClass {
   const hasCoreBijoyMarkers = BIJOY_CORE_MARKER_REGEX.test(token);
   const hasAnyBijoyMarkers = BIJOY_MARKER_REGEX.test(token);
 
+  // Numbers & currency/time/version/range tokens (e.g. 11., 2020–2026, $99.99, (100%))
+  if (
+    /^[$€£¥৳+\-*/=(("'[{<\u201C\u2018]*[0-9]+([.,:/%\u2013\u2014-][0-9]+)*[%)"'\]}> \u201D\u2019.,;:!?]*$/.test(
+      token
+    )
+  ) {
+    return "number";
+  }
+
   // Preserve non-Latin, non-Bijoy Unicode scripts (Arabic, Persian, Hindi, Unicode Bengali, CJK, Emoji, etc.)
   if (
     !hasCoreBijoyMarkers &&
@@ -767,15 +780,6 @@ function classifyBijoyToken(token: string): TokenClass {
     ""
   );
   if (!core) return "neutral";
-
-  // Numbers & currency/time/version/range tokens (e.g. 11., 2020–2026, $99.99, (100%))
-  if (
-    /^[$€£¥৳+\-*/=(("'[{<\u201C\u2018]*[0-9]+([.,:/%\u2013\u2014-][0-9]+)*[%)"'\]}> \u201D\u2019.,;:!?]*$/.test(
-      token
-    )
-  ) {
-    return "number";
-  }
 
   // Apostrophe English contractions/possessives including curly ’ (don’t, it’s, user’s)
   if (/^[A-Za-z]+['\u2018\u2019][A-Za-z]+$/.test(core)) {
@@ -839,9 +843,17 @@ function classifyBijoyToken(token: string): TokenClass {
   return "bijoy";
 }
 
+const RANGE_DASH_TOKEN = "\uE003";
+const BULLET_TOKEN = "\uE004";
+
 function convertBijoySegment(segment: string): string {
   if (!segment || segment === "·") return segment;
   let text = segment;
+
+  // Protect numeric range dashes (e.g. 2020–2026) from SutonnyMJ – -> ু collision
+  text = text.replace(/([0-9])\u2013([0-9])/g, `$1${RANGE_DASH_TOKEN}$2`);
+  // Protect leading bullet • attached without space to non-velar words (e.g. •cÖ_g)
+  text = text.replace(/^\u2022(?![KLNM\u00B6\u00FFg])/, BULLET_TOKEN);
 
   for (const [k, v] of BIJOY_PRE_REPLACEMENTS) {
     if (text.includes(k)) {
@@ -868,7 +880,11 @@ function convertBijoySegment(segment: string): string {
     }
   }
 
-  return rearrangeBijoyToUnicode(converted);
+  return rearrangeBijoyToUnicode(converted)
+    .split(RANGE_DASH_TOKEN)
+    .join("\u2013")
+    .split(BULLET_TOKEN)
+    .join("\u2022");
 }
 
 export function convertBijoyToUnicode(
@@ -1113,6 +1129,7 @@ const UNICODE_TO_BIJOY_MAP: Array<[string, string]> = [
   ["স্ম", "¯§"],
   ["স্ল", "¯ø"],
   ["হ্ণ", "nè"],
+  ["হ্ব", "n¡"],
   ["হ্ন", "ý"],
   ["হ্ম", "þ"],
   ["হ্ল", "n¬"],
