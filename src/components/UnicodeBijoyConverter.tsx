@@ -814,6 +814,67 @@ export function UnicodeBijoyConverter({
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/75 px-5 py-2.5 dark:border-slate-800/90 dark:bg-slate-950/60">
+                <button
+                  type="button"
+                  onClick={() => unicodeFileInputRef.current?.click()}
+                  title="Upload .txt or .docx file"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-red-300 hover:bg-red-50/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
+                >
+                  <Upload className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
+                  <span>Upload</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!unicodeText}
+                  onClick={() => handleClearAll("unicode")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-transparent bg-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-200 hover:bg-white hover:text-slate-900 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-900 dark:hover:text-white"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <span>Clear</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!unicodeText}
+                  onClick={() => handleCopy("unicode")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs hover:border-red-300 hover:bg-red-50/50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
+                >
+                  {copiedTarget === "unicode" ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!unicodeText.trim()}
+                  onClick={() => handleDownloadTxt("unicode")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                  <span>.txt</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!unicodeText.trim() || downloadingTarget === "unicode"}
+                  onClick={() => handleDownloadDocx("unicode")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Unicode .DOCX</span>
+                </button>
+              </div>
+
               <div className="relative flex flex-1 flex-col">
                 <textarea
                   ref={unicodeTextareaRef}
@@ -835,7 +896,7 @@ export function UnicodeBijoyConverter({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 bg-slate-50/75 px-5 py-3 dark:border-slate-800/90 dark:bg-slate-950/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/75 px-5 py-2.5 dark:border-slate-800/90 dark:bg-slate-950/70">
                 <span
                   className={`text-xs font-medium ${
                     uploadNotice?.target === "unicode"
@@ -849,67 +910,6 @@ export function UnicodeBijoyConverter({
                     ? uploadNotice.message
                     : `UTF-8 Unicode (${docxFont})`}
                 </span>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => unicodeFileInputRef.current?.click()}
-                    title="Upload .txt or .docx file"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-red-300 hover:bg-red-50/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
-                  >
-                    <Upload className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
-                    <span>Upload</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!unicodeText}
-                    onClick={() => handleClearAll("unicode")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-transparent bg-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-200 hover:bg-white hover:text-slate-900 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-900 dark:hover:text-white"
-                  >
-                    <Trash2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                    <span>Clear</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!unicodeText}
-                    onClick={() => handleCopy("unicode")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs hover:border-red-300 hover:bg-red-50/50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
-                  >
-                    {copiedTarget === "unicode" ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!unicodeText.trim()}
-                    onClick={() => handleDownloadTxt("unicode")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
-                  >
-                    <FileDown className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-                    <span>.txt</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!unicodeText.trim() || downloadingTarget === "unicode"}
-                    onClick={() => handleDownloadDocx("unicode")}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Unicode .DOCX</span>
-                  </button>
-                </div>
               </div>
             </section>
 
@@ -1040,6 +1040,67 @@ export function UnicodeBijoyConverter({
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/75 px-5 py-2.5 dark:border-slate-800/90 dark:bg-slate-950/60">
+                <button
+                  type="button"
+                  onClick={() => bijoyFileInputRef.current?.click()}
+                  title="Upload .txt or .docx file"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-red-300 hover:bg-red-50/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
+                >
+                  <Upload className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
+                  <span>Upload</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!bijoyText}
+                  onClick={() => handleClearAll("bijoy")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-transparent bg-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-200 hover:bg-white hover:text-slate-900 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-900 dark:hover:text-white"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <span>Clear</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!bijoyText}
+                  onClick={() => handleCopy("bijoy")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs hover:border-red-300 hover:bg-red-50/50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
+                >
+                  {copiedTarget === "bijoy" ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!bijoyText.trim()}
+                  onClick={() => handleDownloadTxt("bijoy")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                  <span>.txt</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!bijoyText.trim() || downloadingTarget === "bijoy"}
+                  onClick={() => handleDownloadDocx("bijoy")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-red-700 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:bg-red-600 dark:hover:bg-red-500"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Bijoy .DOCX</span>
+                </button>
+              </div>
+
               <div className="relative flex flex-1 flex-col">
                 {!showBijoyAnsiCode && !isEditingBijoy && bijoyText.length > 0 ? (
                   <div
@@ -1116,7 +1177,7 @@ export function UnicodeBijoyConverter({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 bg-slate-50/75 px-5 py-3 dark:border-slate-800/90 dark:bg-slate-950/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/75 px-5 py-2.5 dark:border-slate-800/90 dark:bg-slate-950/70">
                 <span
                   className={`text-xs font-medium ${
                     uploadNotice?.target === "bijoy"
@@ -1132,67 +1193,6 @@ export function UnicodeBijoyConverter({
                     ? "Raw Bijoy ANSI (SutonnyMJ)"
                     : "SutonnyMJ + English সুরক্ষিত প্রিভিউ · ডাবল-ক্লিক বা এডিট চাপুন"}
                 </span>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => bijoyFileInputRef.current?.click()}
-                    title="Upload .txt or .docx file"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-red-300 hover:bg-red-50/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
-                  >
-                    <Upload className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
-                    <span>Upload</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!bijoyText}
-                    onClick={() => handleClearAll("bijoy")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-transparent bg-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-200 hover:bg-white hover:text-slate-900 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-900 dark:hover:text-white"
-                  >
-                    <Trash2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                    <span>Clear</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!bijoyText}
-                    onClick={() => handleCopy("bijoy")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs hover:border-red-300 hover:bg-red-50/50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-red-500/40 dark:hover:bg-slate-800"
-                  >
-                    {copiedTarget === "bijoy" ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!bijoyText.trim()}
-                    onClick={() => handleDownloadTxt("bijoy")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
-                  >
-                    <FileDown className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-                    <span>.txt</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!bijoyText.trim() || downloadingTarget === "bijoy"}
-                    onClick={() => handleDownloadDocx("bijoy")}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-red-700 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer dark:bg-red-600 dark:hover:bg-red-500"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Bijoy .DOCX</span>
-                  </button>
-                </div>
               </div>
             </section>
           </div>
