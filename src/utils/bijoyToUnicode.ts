@@ -180,8 +180,14 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["`\u00AA\u201C", "দ্রু"], // `ª“
   ["`\u00AA\u00E6", "দ্রু"], // `ªæ
   ["`\u00D6\u00E6", "দ্রু"], // `Öæ
+  ["`\u00AB\u00E6", "দ্রু"], // `«æ
+  ["`\u00AB\u201C", "দ্রু"], // `«“
   ["\u00E5\u201C", "ভ্রু"], // å“
   ["\u00E5\u00E6", "ভ্রু"], // åæ
+  ["f\u00D6\u00E6", "ভ্রু"], // fÖæ
+  ["f\u00AA\u00E6", "ভ্রু"], // fªæ
+  ["f\u00D6\u201C", "ভ্রু"], // fÖ“
+  ["f\u00AA\u201C", "ভ্রু"], // fª“
   ["\u00A4\u00F8", "ম্ল"], // ¤ø
   ["\u00A4\u00AD", "ম্ল"], // ¤­
   ["\u00AF\u00F8", "স্ল"], // ¯ø
@@ -191,8 +197,17 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["M\u00AA\u00E6", "গ্রু"], // Mªæ
   ["M\u00AAy", "গ্রু"], // Mªy
   ["c\u00D6\u00E6", "প্রু"], // cÖæ
+  ["c\u00AA\u00E6", "প্রু"], // cªæ
+  ["c\u00D6\u201C", "প্রু"], // cÖ“
+  ["c\u00AA\u201C", "প্রু"], // cª“
   ["e\u00AA\u00E6", "ব্রু"], // eªæ
+  ["e\u00D6\u00E6", "ব্রু"], // eÖæ
+  ["e\u00AA\u201C", "ব্রু"], // eª“
+  ["e\u00D6\u201C", "ব্রু"], // eÖ“
   ["k\u00D6\u00E6", "শ্রু"], // kÖæ
+  ["k\u00AA\u00E6", "শ্রু"], // kªæ
+  ["k\u00D6\u201C", "শ্রু"], // kÖ“
+  ["k\u00AA\u201C", "শ্রু"], // kª“
   ["i\u00A8", "র\u200D্য"], // i¨ -> র‍্য
   ["\u00AA\u00A8", "্র্য"], // ª¨
   ["\u00AB\u00A8", "্র্য"], // «¨
@@ -200,6 +215,7 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["i\u201C", "রু"], // i“ -> রু
   ["i\u00E6", "রু"], // iæ -> রু
   ["i\u0192", "রূ"], // iƒ -> রূ
+  ["i\u201A", "রূ"], // i‚ -> রূ
   ["K\u00A1", "ক্ব"], // K¡
   ["K\u00AC", "ক্ল"], // K¬
   ["\u00AF\u0152", "স্ক্র"], // ¯Œ
@@ -238,6 +254,7 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u02DCN", "দ্ঘ"], // ˜N
   ["\u02DC\u00A1", "দ্ব"], // ˜¡
   ["\u2122\u00A2\u00D6", "দ্ভ্র"], // ™¢Ö
+  ["\u2122\u00A2\u00AA", "দ্ভ্র"], // ™¢ª
   ["\u2122\u00A2", "দ্ভ"], // ™¢
   ["a\u0178", "ধ্ব"], // aŸ
   ["a\u00A1", "ধ্ব"], // a¡
@@ -249,10 +266,15 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["\u0161\u00BF", "ন্ত্র"], // š¿
   ["\u0161\u2014", "ন্ত"], // š—
   ["\u0161\u00CD", "ন্ত"], // šÍ
+  ["\u203A\u2014", "ন্ত"], // ›—
+  ["\u203A\u00CD", "ন্ত"], // ›Í
   ["\u0161\u2019", "ন্থ"], // š’
   ["\u203A`", "ন্দ"], // ›`
+  ["\u0161`", "ন্দ"], // š`
   ["\u203Aa", "ন্ধ"], // ›a
+  ["\u0161a", "ন্ধ"], // ša
   ["\u203A\u00D8", "ন্দ্ব"], // ›Ø
+  ["\u0161\u00D8", "ন্দ্ব"], // šØ
   ["\u0161^", "ন্ব"], // š^
   ["b\u0153", "ন্ন"], // bœ -> ন্ন
   ["b\u00A5", "ন্ম"], // b¥
@@ -280,6 +302,7 @@ const BIJOY_TO_UNICODE_ENTRIES: Array<[string, string]> = [
   ["k\u00AD", "শ্ল"], // k­
   ["k\u00D6", "শ্র"], // kÖ
   ["k\u00AA", "শ্র"], // kª
+  ["k\u00AB", "শ্র"], // k«
   ["\u00AE\u2039", "ষ্ক"], // ®‹
   ["\u00AE\u00FA", "ষ্প"], // ®ú
   ["\u00AE\u00A7", "ষ্ম"], // ®§
@@ -510,8 +533,8 @@ function rearrangeBijoyToUnicode(str: string): string {
   while (pos < str.length) {
     if (str[pos] === REPH_TOKEN) {
       let j = 0;
-      // Allow optional post-kar (ু, ূ, ৃ) directly before © in traditional Bijoy input (e.g. KZ„©)
-      if (pos - 1 >= 0 && (str[pos - 1] === "ু" || str[pos - 1] === "ূ" || str[pos - 1] === "ৃ")) {
+      // Allow optional post-kar (া, ী, ু, ূ, ৃ, ৗ) directly before © in traditional Bijoy input (e.g. KZ„©, ev©, ‡cv©)
+      if (pos - 1 >= 0 && isBanglaPostKar(str[pos - 1])) {
         j = 1;
       }
       if (pos - j - 1 >= 0 && isBanglaBanjonborno(str[pos - j - 1])) {
@@ -608,6 +631,18 @@ function rearrangeBijoyToUnicode(str: string): string {
       i += j;
     }
 
+    // Syllable-initial chandrabindu before pre-kar (e.g. wuP / u‡P at word start) moves after consonant+kar
+    if (
+      str[i] === "ঁ" &&
+      (i === 0 || isSpace(str[i - 1]) || !isBanglaBanjonborno(str[i - 1]) && !isBanglaKar(str[i - 1])) &&
+      i + 2 < str.length &&
+      isBanglaPreKar(str[i + 1]) &&
+      isBanglaBanjonborno(str[i + 2])
+    ) {
+      str = str.slice(0, i) + str.slice(i + 1, i + 3) + "ঁ" + str.slice(i + 3);
+      continue;
+    }
+
     // Chandrabindu / nukta should be placed after post-kar
     if (
       i < str.length - 1 &&
@@ -630,11 +665,13 @@ const KNOWN_BIJOY_WORDS = new Set([
   "feb", "kni", "mgq", "djb", "bvg", "fvj", "evsjv", "gvbyl", "wK", "wZb", "mr",
   "ej", "nj", "Kj", "Pj", "Ki", "Mi", "Pi", "Ri", "Zi", "Wi", "Gi", "Ai", "Bi", "Di",
   "Kjg", "Kgj", "Mgb", "Pjb", "Kib", "Rjb", "eqm", "eQi", "bqb", "mKj",
-  "ZLb", "hLb", "cVb", "ePb", "Lei", "mei", "Rei", "kei",
-  // Common uppercase-initial / short Bijoy words
+  "ZLb", "hLb", "cVb", "ePb", "Lei", "mei", "Rei", "kei", "Kei", "Dci", "Aci", "Mig", "Kig",
+  // Common uppercase-initial / short / mixed-ASCII Bijoy words
   "B", "D", "G",
   "Av", "GK", "GB", "IB", "KB", "WU", "KU", "PU", "MU", "RU",
+  "GKB", "KZK", "PUK", "NUK", "KUK", "KLM", "KLMN",
   "Ges", "Ggb", "GLb", "GKU", "Ask", "esk", "grm", "Drm", "Drme", "Zrci",
+  "Aemi", "wnRix", "nRiZ", "KzZzeyj", "Avbmvix", "Zzwg", "wRwKi", "Pvi", "wReb", "bZzb", "Zzjbv",
 ]);
 
 // Words that are valid in BOTH English and Bijoy ASCII (resolved by sentence context)
@@ -642,53 +679,105 @@ const AMBIGUOUS_BIJOY_ENGLISH = new Set([
   "a", "I", "A", "is", "me", "he", "my", "am", "ai", "ea", "gb", "kb", "mb", "eb", "ab", "cb",
 ]);
 
+// Known CamelCase English brands, products, and technical identifiers
+const KNOWN_CAMELCASE_ENGLISH = new Set([
+  "SutonnyMJ", "LipiKol", "SolaimanLipi", "NotoSans", "PlusJakartaSans",
+  "iPad", "iPhone", "iOS", "iMac", "iCloud", "iPod", "iTunes", "iPadOS",
+  "macOS", "watchOS", "tvOS", "eBook", "eBay", "eMail",
+  "YouTube", "GitHub", "GitLab", "BitBucket", "WhatsApp", "LinkedIn", "TikTok",
+  "WordPress", "PowerPoint", "OneDrive", "OneNote", "SharePoint",
+  "OpenAI", "ChatGPT", "DeepSeek", "JavaScript", "TypeScript", "NodeJS", "NextJS",
+  "ReactJS", "VueJS", "TailwindCSS", "FontFace", "WebApp", "AppStore", "PlayStore",
+  "GooglePlay", "LocalStorage", "IndexedDB", "OpenGraph",
+]);
+
 // High-frequency English words that never conflict with valid standalone Bijoy words
 const COMMON_ENGLISH_WORDS = new Set([
   "an", "as", "at", "be", "by", "do", "go", "hi", "if", "in", "it", "no", "of", "ok", "on", "or",
   "pm", "so", "to", "up", "us", "we",
-  "all", "and", "any", "app", "are", "ask", "bad", "big", "box", "but", "buy", "can", "cut", "day",
+  "all", "and", "any", "app", "are", "ask", "bad", "bar", "big", "box", "but", "buy", "can", "cut", "day",
   "did", "end", "far", "few", "fix", "for", "fun", "get", "got", "had", "has", "her", "him", "his",
-  "hot", "how", "its", "job", "key", "let", "low", "man", "map", "may", "new", "not", "now", "off",
-  "old", "one", "our", "out", "own", "pan", "pdf", "put", "ran", "red", "run", "saw", "say", "see",
-  "set", "she", "six", "ten", "the", "too", "top", "try", "two", "use", "via", "was", "way", "who",
+  "hot", "how", "hub", "its", "job", "key", "let", "low", "mac", "man", "map", "may", "new", "not", "now", "off",
+  "old", "one", "our", "out", "own", "pan", "pdf", "pin", "put", "ran", "red", "run", "saw", "say", "see",
+  "set", "she", "six", "tab", "tag", "ten", "the", "too", "top", "try", "two", "url", "use", "via", "was", "way", "web", "who",
   "why", "win", "yes", "yet", "you",
   "also", "arab", "auto", "back", "best", "blog", "blur", "bold", "book", "both", "call", "card",
-  "case", "chat", "city", "code", "come", "copy", "cost", "dark", "data", "date", "docs", "does",
-  "done", "down", "docx", "drop", "each", "easy", "edit", "else", "even", "ever", "face", "fast",
+  "case", "chat", "city", "code", "come", "copy", "cost", "ctrl", "dark", "data", "date", "docs", "does",
+  "done", "down", "docx", "drop", "each", "easy", "edge", "edit", "else", "even", "ever", "face", "fast",
   "file", "fill", "find", "fine", "fire", "font", "form", "four", "free", "from", "full", "game",
-  "give", "good", "grow", "hand", "hard", "have", "head", "help", "here", "high", "home", "host",
-  "hour", "html", "http", "icon", "idea", "info", "into", "item", "java", "join", "just", "keep",
+  "give", "good", "grid", "grow", "hand", "hard", "have", "head", "help", "here", "hero", "high", "home", "host",
+  "hour", "html", "http", "icon", "idea", "info", "into", "ipad", "item", "java", "join", "json", "just", "keep",
   "kind", "know", "last", "late", "left", "less", "life", "like", "line", "link", "list", "live",
-  "load", "long", "look", "loop", "love", "made", "mail", "main", "make", "many", "mark", "menu",
-  "mode", "more", "most", "move", "much", "must", "name", "near", "need", "news", "next", "nice",
-  "none", "note", "only", "open", "over", "page", "pair", "part", "pass", "past", "path", "play",
-  "plus", "post", "push", "read", "real", "rest", "rich", "room", "rule", "safe", "said", "same",
+  "load", "logo", "long", "look", "loop", "love", "made", "mail", "main", "make", "many", "mark", "menu", "meta",
+  "mode", "mono", "more", "most", "move", "much", "must", "name", "near", "need", "news", "next", "nice",
+  "none", "note", "noto", "only", "open", "over", "page", "pair", "part", "pass", "past", "path", "play",
+  "plus", "post", "push", "read", "real", "rest", "rich", "room", "rule", "safe", "said", "same", "sans",
   "save", "scan", "seen", "self", "send", "sent", "shop", "show", "side", "sign", "site", "size",
-  "slow", "soft", "some", "soon", "sort", "step", "stop", "such", "sure", "swap", "take", "talk",
+  "slow", "soft", "some", "soon", "sort", "star", "step", "stop", "such", "sure", "swap", "tabs", "take", "talk",
   "team", "tell", "term", "test", "text", "than", "that", "them", "then", "they", "this", "time",
-  "tool", "true", "turn", "type", "unit", "used", "user", "very", "view", "wait", "want", "warm",
+  "tool", "true", "turn", "type", "unit", "used", "user", "very", "view", "vite", "wait", "want", "warm",
   "week", "well", "went", "were", "what", "when", "will", "with", "word", "work", "year", "your",
   "zero", "zoom",
   "about", "after", "again", "along", "among", "apple", "apply", "arabic", "audio", "bangla",
-  "below", "bijoy", "black", "blank", "build", "check", "clean", "clear", "click", "close", "cloud",
+  "below", "bijoy", "black", "blank", "brave", "build", "button", "cache", "check", "chrome", "clean", "clear", "click", "close", "cloud",
   "color", "costs", "could", "cover", "drive", "email", "empty", "english", "enter", "error",
   "every", "excel", "files", "first", "focus", "fonts", "found", "frame", "front", "github", "gmail",
-  "google", "great", "group", "guide", "hello", "hindi", "house", "https", "image", "index", "input",
-  "issue", "large", "later", "learn", "light", "lines", "links", "local", "login", "media", "money",
-  "month", "music", "never", "night", "notes", "number", "office", "often", "online", "order",
-  "other", "output", "pages", "paper", "paste", "phone", "photo", "place", "plain", "point", "power",
-  "press", "price", "print", "quick", "radio", "react", "ready", "right", "round", "scale", "scene",
-  "score", "search", "share", "sheet", "short", "shown", "since", "slide", "small", "smart", "sound",
-  "space", "speed", "start", "state", "still", "store", "story", "study", "style", "table", "thank",
-  "their", "there", "these", "thing", "think", "those", "three", "times", "title", "today", "tools",
+  "google", "great", "group", "guide", "hello", "hindi", "house", "https", "image", "index", "input", "install",
+  "issue", "large", "later", "learn", "light", "lines", "links", "linux", "local", "login", "media", "modal", "money",
+  "month", "music", "never", "night", "notes", "number", "office", "often", "online", "opera", "order",
+  "other", "output", "pages", "paper", "paste", "phone", "photo", "pixel", "place", "plain", "point", "power",
+  "press", "price", "print", "quick", "radio", "react", "ready", "right", "round", "safari", "scale", "scene",
+  "score", "screen", "search", "serif", "server", "share", "sheet", "short", "shown", "since", "slide", "small", "smart", "sound",
+  "space", "speed", "start", "state", "still", "store", "story", "study", "style", "table", "tablet", "thank",
+  "their", "there", "these", "theme", "thing", "think", "those", "three", "times", "title", "today", "tools",
   "total", "touch", "track", "train", "trend", "under", "unicode", "until", "update", "upload",
   "using", "value", "version", "video", "voice", "watch", "water", "where", "which", "while", "white",
   "view", "views", "viewer", "review", "preview", "overview", "weight", "height",
   "whole", "whose", "window", "windows", "words", "works", "world", "would", "write", "wrong", "years",
   "yellow", "young", "youtube", "facebook", "whatsapp", "instagram", "twitter", "telegram", "linkedin",
-  "ctrl", "alt", "esc", "tab", "cmd", "fn", "pgup", "pgdn",
-  "ipad", "iphone", "ios", "imac", "icloud", "macos", "pwa", "seo", "sans", "serif", "mono",
+  "ctrl", "alt", "esc", "cmd", "fn", "pgup", "pgdn",
+  "iphone", "ios", "imac", "icloud", "macos", "pwa", "seo",
+  "android", "desktop", "browser", "shortcut", "shortcuts", "converter", "utilities", "utility",
+  "scratchpad", "typography", "standalone", "beforeinstallprompt", "manifest", "offline", "worker",
+  "download", "export", "import", "feature", "features", "default", "custom", "layout", "header",
+  "banner", "footer", "pinned", "favorite", "favorites", "filter", "toggle", "classic", "modern",
+  "bengali", "persian", "urdu", "farsi", "sanskrit", "islam", "islamic", "muslim", "hijri",
+  "ramadan", "quran", "hadith", "dhaka", "bangladesh", "chattogram", "chittagong", "rajshahi",
+  "khulna", "sylhet", "barishal", "rangpur", "mymensingh", "microsoft", "samsung", "firefox",
+  "ubuntu", "python", "tailwind", "firebase", "vercel", "netlify", "supabase", "typescript",
+  "javascript", "sutonnymj", "kalpurush", "nikosh", "solaimanlipi", "vrinda",
+  "jazz", "buzz", "fizz", "puzzle", "pizza", "dizzy", "fuzzy",
 ]);
+
+function isCommonEnglishWord(core: string): boolean {
+  const lower = core.toLowerCase();
+  if (COMMON_ENGLISH_WORDS.has(lower)) return true;
+  if (/^(?:[a-z]+|[A-Z][a-z]+)$/.test(core) && lower.length >= 4) {
+    if (lower.endsWith("s") && COMMON_ENGLISH_WORDS.has(lower.slice(0, -1))) return true;
+    if (lower.endsWith("es") && COMMON_ENGLISH_WORDS.has(lower.slice(0, -2))) return true;
+    if (
+      lower.endsWith("ed") &&
+      (COMMON_ENGLISH_WORDS.has(lower.slice(0, -2)) || COMMON_ENGLISH_WORDS.has(lower.slice(0, -1)))
+    ) {
+      return true;
+    }
+    if (
+      lower.endsWith("ing") &&
+      (COMMON_ENGLISH_WORDS.has(lower.slice(0, -3)) ||
+        COMMON_ENGLISH_WORDS.has(lower.slice(0, -3) + "e"))
+    ) {
+      return true;
+    }
+    if (
+      lower.endsWith("er") &&
+      (COMMON_ENGLISH_WORDS.has(lower.slice(0, -2)) || COMMON_ENGLISH_WORDS.has(lower.slice(0, -1)))
+    ) {
+      return true;
+    }
+    if (lower.endsWith("ly") && COMMON_ENGLISH_WORDS.has(lower.slice(0, -2))) return true;
+  }
+  return false;
+}
 
 const KNOWN_2_LETTER_ACRONYMS = new Set([
   "AI", "UI", "UX", "HD", "OK", "TV", "PC", "OS", "IP", "ID", "HR", "PR", "IT", "CS",
@@ -697,17 +786,29 @@ const KNOWN_2_LETTER_ACRONYMS = new Set([
   "DC", "UV", "IR", "IQ", "EQ", "DJ", "HP", "LG", "AD", "BC", "MS", "SW", "IO", "FN",
 ]);
 
-type TokenClass = "preserve" | "neutral" | "bijoy" | "ambiguous" | "number";
+type TokenClass = "preserve" | "neutral" | "bijoy" | "ambiguous" | "ambiguous_bijoy" | "number";
 
 function hasImpossibleBijoyEnglishPattern(core: string): boolean {
+  // Mixed-case tokens with internal uppercase (like wnRix, nRiZ, KzZzeyj, wRwKi) are Bijoy unless matched earlier as CamelCase English
+  if (/[a-z][A-Z]/.test(core)) {
+    return false;
+  }
+
   const lower = core.toLowerCase();
   if (/w$/.test(lower)) return true; // Bijoy 'w' (ি) never ends a word
   if (/^[oprstuxyz]/.test(core)) return true; // ড়, ঢ়, ৎ, ং, ঃ, ঁ, ী, ু never start a Bijoy word
-  if (/[rt][aeiouy]/.test(lower)) return true; // ৎ/ঃ never precede vowels
+  // Case-sensitive: only lowercase r (ৎ) / t (ঃ) before vowels is impossible in Bijoy; uppercase R (জ) / T (ঞ) + vowel (like nRiZ) is valid Bijoy
+  if (/[rt][aeiouy]/.test(core)) return true;
   if (/^[^vwxyA]*u/.test(core)) return true; // ঁ without preceding vowel/kar
-  if (/(bb|cc|dd|ff|gg|kk|ll|mm|nn|pp|rr|ss|tt|zz)/.test(lower)) return true; // Bijoy uses single-byte conjuncts
+  // Double identical lowercase letters (excluding initial uppercase boundary & zz which is ত+ু in Bijoy like Zzwg/KzZzeyj)
   if (
-    /(oo|ee|ou|au|ui|io|oa|oi|ue|eu|qu|th|ph|tion|sion|ment|ness|able|ible|ous|ful|less|version|window)/.test(
+    /^(?:[A-Z]?[a-z]+)$/.test(core) &&
+    /(bb|cc|dd|ff|gg|kk|ll|mm|nn|pp|rr|ss|tt)/.test(core.slice(1))
+  ) {
+    return true;
+  }
+  if (
+    /(oo|ee|ou|au|ui|io|oa|oi|ue|eu|qu|th|ph|tion|sion|ment|ness|able|ible|ous|ful|less|ance|ence|ight|ough|ould|version|window)/.test(
       lower
     )
   ) {
@@ -715,13 +816,14 @@ function hasImpossibleBijoyEnglishPattern(core: string): boolean {
   }
   // Scoped digraphs/suffixes that avoid valid Bijoy sequences like Dckg (ck), whwb (wh), mshg (sh), Achk (ch), ingvb (ing)
   if (/([aeiou]ck|^ck)/.test(lower)) return true;
-  if (/^wh[aeiouy]/.test(lower)) return true;
+  if (/^[Ww]h[aeiouy]/.test(core)) return true;
   if (/(^sh[aeiouy]|[aeiou]sh)/.test(lower)) return true;
   if (/(^ch[aeiouy]|[aeiou]ch($|[aeiouesd]|ing)|[nr]ch$)/.test(lower)) return true;
   if (lower.length >= 5 && /ing(s|ly)?$/.test(lower)) return true;
-  if (/[aeiou]x($|[tpca])/.test(lower)) return true;
-  if (/^w[our]/.test(lower)) return true;
-  if (/o[bcdfghjklmnpqrstvwxyz]/.test(lower)) return true; // ড় next to unlikely English consonant cluster
+  // Exclude ix$/ox$/ax$ which occur naturally in Bijoy (ix = রী like wnRix/Avbmvix, ox = ড়ী, ax = ধী)
+  if (/(?:[aeou]x[tpca]|ex$|ux$)/.test(lower)) return true;
+  // Case-sensitive wr/wo (avoid matching Bijoy wR... like wRwKi/wReb or wu... like wumwo)
+  if (/^[Ww]r[aeiouy]/.test(core)) return true;
   return false;
 }
 
@@ -741,9 +843,71 @@ function isUrlOrEmailToken(token: string): boolean {
   return false;
 }
 
+function classifyAlphaNumericCore(core: string): TokenClass {
+  // Single lowercase ASCII letters (e.g. "e" in e-mail, "t" in t-shirt) are not standalone Bijoy words
+  if (/^[a-z]$/.test(core)) {
+    return "ambiguous";
+  }
+
+  // Mixed digits + letters like 1080p, 4K, MP4, H264, v2, 192x192
+  if (/[0-9]/.test(core) && /[A-Za-z]/.test(core)) {
+    return "preserve";
+  }
+
+  if (/^[0-9]+$/.test(core)) {
+    return "number";
+  }
+
+  if (AMBIGUOUS_BIJOY_ENGLISH.has(core)) {
+    return "ambiguous";
+  }
+
+  if (KNOWN_BIJOY_WORDS.has(core)) {
+    return "bijoy";
+  }
+
+  if (isCommonEnglishWord(core)) {
+    return "preserve";
+  }
+
+  if (KNOWN_CAMELCASE_ENGLISH.has(core)) {
+    return "preserve";
+  }
+
+  // Split CamelCase English identifiers whose parts are all known English words (e.g. InstallApp, DarkMode)
+  if (/[a-z][A-Z]/.test(core)) {
+    const camelParts = core.split(/(?=[A-Z])/);
+    if (
+      camelParts.length >= 2 &&
+      camelParts.every((p) => p.length >= 2 && isCommonEnglishWord(p))
+    ) {
+      return "preserve";
+    }
+    return "bijoy";
+  }
+
+  if (/^[A-Z]{2}$/.test(core)) {
+    return KNOWN_2_LETTER_ACRONYMS.has(core) ? "preserve" : "bijoy";
+  }
+
+  if (/^[A-Z]{3,}$/.test(core)) {
+    return "preserve";
+  }
+
+  if (core.length >= 2 && hasImpossibleBijoyEnglishPattern(core)) {
+    return "preserve";
+  }
+
+  if (/^(?:[A-Z][a-z]{2,}|[a-z]{3,})$/.test(core)) {
+    return "ambiguous_bijoy";
+  }
+
+  return "bijoy";
+}
+
 function classifyBijoyToken(token: string): TokenClass {
   // Standalone symbols, bullets, dashes stay untouched without counting as English neighbors
-  if (/^[\u2013\u2014\u2022\u25E6\u25AA\u25CF\u2023·-]+$/.test(token)) {
+  if (/^[\u2013\u2014\u2022\u25E6\u25AA\u25CF\u2023·\-/]+$/.test(token)) {
     return "neutral";
   }
 
@@ -764,7 +928,7 @@ function classifyBijoyToken(token: string): TokenClass {
     return "number";
   }
 
-  // Preserve non-Latin, non-Bijoy Unicode scripts (Arabic, Persian, Hindi, Unicode Bengali, CJK, Emoji, etc.)
+  // Preserve non-Latin, non-Bijoy Unicode scripts (Arabic, Persian, Urdu, Hindi, Unicode Bengali, CJK, Emoji, etc.)
   if (
     !hasCoreBijoyMarkers &&
     /[^\u0000-\u007F]/.test(token) &&
@@ -791,70 +955,35 @@ function classifyBijoyToken(token: string): TokenClass {
   }
 
   // If token still contains typographic Bijoy-overlap chars internally (e.g. i“c, ”Q, ¯—i, •¶)
-  if (hasAnyBijoyMarkers && !/^[A-Za-z0-9'-]+$/.test(core)) {
+  if (hasAnyBijoyMarkers && !/^[A-Za-z0-9'/-]+$/.test(core)) {
     return "bijoy";
   }
-  if (!/^[A-Za-z0-9'-]+$/.test(core)) {
+  if (!/^[A-Za-z0-9'/-]+$/.test(core)) {
     return "preserve";
   }
 
-  // Hyphenated letter/digit tokens like zoom-in, slow-pan, A-Z, a-z, e-mail
-  if (core.includes("-") && /[A-Za-z]/.test(core)) {
-    return "preserve";
-  }
-
-  // Mixed digits + letters like 1080p, 4K, MP4, H264, v2
-  if (/[0-9]/.test(core) && /[A-Za-z]/.test(core)) {
-    return "preserve";
-  }
-
-  if (AMBIGUOUS_BIJOY_ENGLISH.has(core)) {
+  // Hyphenated / slash-separated tokens (e.g. Pvi-I, -Gi, 1971-Gi, zoom-in, A-Z, Install/Open)
+  if (core.includes("-") || core.includes("/")) {
+    if (/^(?:[A-Z]-[A-Z]|[a-z]-[a-z])$/.test(core)) {
+      return "preserve";
+    }
+    const subParts = core.split(/[-/]/).filter(Boolean);
+    if (subParts.length === 0) return "neutral";
+    const subClasses = subParts.map((part) => classifyAlphaNumericCore(part));
+    if (subClasses.some((c) => c === "bijoy")) return "bijoy";
+    if (subClasses.some((c) => c === "preserve")) return "preserve";
+    if (subClasses.some((c) => c === "ambiguous_bijoy")) return "ambiguous_bijoy";
+    if (subClasses.every((c) => c === "number")) return "number";
     return "ambiguous";
   }
 
-  if (KNOWN_BIJOY_WORDS.has(core)) {
-    return "bijoy";
-  }
-
-  if (COMMON_ENGLISH_WORDS.has(core.toLowerCase())) {
-    return "preserve";
-  }
-
-  if (/^[ie][A-Z][A-Za-z0-9]+$/.test(core)) {
-    return "preserve";
-  }
-
-  if (/^[A-Z]{2}$/.test(core)) {
-    return KNOWN_2_LETTER_ACRONYMS.has(core) ? "preserve" : "bijoy";
-  }
-
-  if (/^[A-Z]{3,}$/.test(core)) {
-    return "preserve";
-  }
-
-  if (core.length >= 2 && hasImpossibleBijoyEnglishPattern(core)) {
-    return "preserve";
-  }
-
-  if (
-    /^[A-Z][a-z]{2,}$/.test(core) &&
-    /[aeiouy]/.test(core.slice(1)) &&
-    !/[vwxyz]/.test(core.slice(1))
-  ) {
-    return "preserve";
-  }
-
-  if (/^[a-z]{3,}$/.test(core) && /[aeiou]/.test(core) && !/[vwxyz]/.test(core)) {
-    return "preserve";
-  }
-
-  return "bijoy";
+  return classifyAlphaNumericCore(core);
 }
 
 const RANGE_DASH_TOKEN = "\uE003";
 const BULLET_TOKEN = "\uE004";
 
-function convertBijoySegment(segment: string): string {
+function convertPureBijoyRun(segment: string): string {
   if (!segment || segment === "·") return segment;
   let text = segment;
 
@@ -895,6 +1024,111 @@ function convertBijoySegment(segment: string): string {
     .join("\u2022");
 }
 
+function convertBijoySegment(segment: string): string {
+  if (!segment || segment === "·") return segment;
+  if (!UNICODE_BENGALI_REGEX.test(segment)) {
+    return convertPureBijoyRun(segment);
+  }
+  // Keep already-Unicode Bengali runs untouched while converting surrounding Bijoy ANSI/punctuation (e.g. ইতিহাস|)
+  return segment
+    .split(/([\u0980-\u09FF\u200C\u200D]+)/)
+    .map((part) => {
+      if (!part) return "";
+      return UNICODE_BENGALI_REGEX.test(part)
+        ? normalizeBengaliUnicode(part)
+        : convertPureBijoyRun(part);
+    })
+    .join("");
+}
+
+function resolveBijoyTokens(
+  text: string
+): Array<{ part: string; action: "ws" | "bijoy" | "preserve" }> {
+  const parts = text.split(/(\s+)/);
+  const classes = parts.map((part) => {
+    if (!part || /^\s+$/.test(part)) return null;
+    return classifyBijoyToken(part);
+  });
+
+  const hasAnyStrongBijoy = classes.some((c) => c === "bijoy");
+
+  return parts.map((part, idx) => {
+    const cls = classes[idx];
+    if (!cls) return { part, action: "ws" };
+    if (cls === "preserve" || cls === "neutral") return { part, action: "preserve" };
+    if (cls === "bijoy") return { part, action: "bijoy" };
+
+    // Context resolution for "ambiguous", "ambiguous_bijoy", and "number" tokens
+    let englishNeighbors = 0;
+    let bijoyNeighbors = 0;
+    let immediateLeft: TokenClass | null = null;
+    let immediateRight: TokenClass | null = null;
+
+    // Scan backward up to 3 non-neutral, non-number tokens on the same line
+    let seen = 0;
+    for (let k = idx - 1; k >= 0 && seen < 3; k--) {
+      if (/[\r\n]/.test(parts[k])) break;
+      const c = classes[k];
+      if (!c) continue;
+      if (c === "neutral") {
+        if (seen > 0) break;
+        continue;
+      }
+      if (c === "number") continue;
+      if (immediateLeft === null) immediateLeft = c;
+      seen++;
+      if (c === "preserve") englishNeighbors++;
+      else if (c === "bijoy") bijoyNeighbors++;
+    }
+
+    // Scan forward up to 3 non-neutral, non-number tokens on the same line
+    seen = 0;
+    for (let k = idx + 1; k < parts.length && seen < 3; k++) {
+      if (/[\r\n]/.test(parts[k])) break;
+      const c = classes[k];
+      if (!c) continue;
+      if (c === "neutral") {
+        if (seen > 0) break;
+        continue;
+      }
+      if (c === "number") continue;
+      if (immediateRight === null) immediateRight = c;
+      seen++;
+      if (c === "preserve") englishNeighbors++;
+      else if (c === "bijoy") bijoyNeighbors++;
+    }
+
+    if (cls === "number") {
+      if (!hasAnyStrongBijoy) return { part, action: "preserve" };
+      if (/[$€£¥]/.test(part)) return { part, action: "preserve" };
+      if (immediateLeft === "preserve" && immediateRight !== "bijoy") {
+        return { part, action: "preserve" };
+      }
+      if (englishNeighbors > bijoyNeighbors) return { part, action: "preserve" };
+      if (englishNeighbors > 0 && /[.:/%+\u2013\u2014-]/.test(part)) {
+        return { part, action: "preserve" };
+      }
+      return { part, action: "bijoy" };
+    }
+
+    if (cls === "ambiguous_bijoy") {
+      if (englishNeighbors > bijoyNeighbors) {
+        return { part, action: "preserve" };
+      }
+      return { part, action: "bijoy" };
+    }
+
+    // cls === "ambiguous" (e.g. is, me, a, I, my, he, am)
+    if (immediateLeft === "bijoy" && immediateRight === "bijoy") {
+      return { part, action: "bijoy" };
+    }
+    if (bijoyNeighbors > englishNeighbors && bijoyNeighbors > 0) {
+      return { part, action: "bijoy" };
+    }
+    return { part, action: "preserve" };
+  });
+}
+
 export function convertBijoyToUnicode(
   bijoyText: string,
   options: { preserveEnglish?: boolean } = { preserveEnglish: true }
@@ -908,81 +1142,8 @@ export function convertBijoyToUnicode(
     return convertBijoySegment(cleanedInput);
   }
 
-  const parts = cleanedInput.split(/(\s+)/);
-  const classes = parts.map((part) => {
-    if (!part || /^\s+$/.test(part)) return null;
-    return classifyBijoyToken(part);
-  });
-
-  const hasAnyStrongBijoy = classes.some((c) => c === "bijoy");
-
-  return parts
-    .map((part, idx) => {
-      const cls = classes[idx];
-      if (!cls) return part;
-      if (cls === "preserve" || cls === "neutral") return part;
-      if (cls === "bijoy") return convertBijoySegment(part);
-
-      // Context resolution for "ambiguous" short words & "number" tokens
-      let englishNeighbors = 0;
-      let bijoyNeighbors = 0;
-      let immediateLeft: TokenClass | null = null;
-      let immediateRight: TokenClass | null = null;
-
-      // Scan backward up to 3 non-neutral, non-number tokens on the same line
-      let seen = 0;
-      for (let k = idx - 1; k >= 0 && seen < 3; k--) {
-        if (/[\r\n]/.test(parts[k])) break;
-        const c = classes[k];
-        if (!c) continue;
-        if (c === "neutral") {
-          // Stop crossing dash/bullet boundaries once local clause context is found
-          if (seen > 0) break;
-          continue;
-        }
-        if (c === "number") continue;
-        if (immediateLeft === null) immediateLeft = c;
-        seen++;
-        if (c === "preserve") englishNeighbors++;
-        else if (c === "bijoy") bijoyNeighbors++;
-      }
-
-      // Scan forward up to 3 non-neutral, non-number tokens on the same line
-      seen = 0;
-      for (let k = idx + 1; k < parts.length && seen < 3; k++) {
-        if (/[\r\n]/.test(parts[k])) break;
-        const c = classes[k];
-        if (!c) continue;
-        if (c === "neutral") {
-          if (seen > 0) break;
-          continue;
-        }
-        if (c === "number") continue;
-        if (immediateRight === null) immediateRight = c;
-        seen++;
-        if (c === "preserve") englishNeighbors++;
-        else if (c === "bijoy") bijoyNeighbors++;
-      }
-
-      if (cls === "number") {
-        // Currency / decimal / percentage / time stays English if English context or no strong Bijoy anywhere
-        if (!hasAnyStrongBijoy) return part;
-        if (/[$€£¥]/.test(part)) return part;
-        if (immediateLeft === "preserve" && immediateRight !== "bijoy") return part;
-        if (englishNeighbors > bijoyNeighbors) return part;
-        if (englishNeighbors > 0 && /[.:/%+\u2013\u2014-]/.test(part)) return part;
-        return convertBijoySegment(part);
-      }
-
-      // cls === "ambiguous" (e.g. is, me, a, I, my, he, am)
-      if (immediateLeft === "bijoy" && immediateRight === "bijoy") {
-        return convertBijoySegment(part);
-      }
-      if (bijoyNeighbors > englishNeighbors && bijoyNeighbors > 0) {
-        return convertBijoySegment(part);
-      }
-      return part;
-    })
+  return resolveBijoyTokens(cleanedInput)
+    .map(({ part, action }) => (action === "bijoy" ? convertBijoySegment(part) : part))
     .join("");
 }
 
@@ -1529,87 +1690,17 @@ export function segmentBijoyTextForPreview(
     return [{ text: bijoyText, kind: "bijoy" }];
   }
 
-  const parts = bijoyText.split(/(\s+)/);
-  const classes = parts.map((part) => {
-    if (!part || /^\s+$/.test(part)) return null;
-    return classifyBijoyToken(part);
-  });
-
-  const hasAnyStrongBijoy = classes.some((c) => c === "bijoy");
-
-  const resolvedKinds: Array<"bijoy" | "latin" | "ws"> = parts.map((part, idx) => {
-    const cls = classes[idx];
-    if (!cls) return "ws";
-    if (cls === "preserve") return "latin";
-    if (cls === "neutral") return hasAnyStrongBijoy ? "latin" : "latin";
-    if (cls === "bijoy") return "bijoy";
-
-    let englishNeighbors = 0;
-    let bijoyNeighbors = 0;
-    let immediateLeft: TokenClass | null = null;
-    let immediateRight: TokenClass | null = null;
-
-    let seen = 0;
-    for (let k = idx - 1; k >= 0 && seen < 3; k--) {
-      if (/[\r\n]/.test(parts[k])) break;
-      const c = classes[k];
-      if (!c) continue;
-      if (c === "neutral") {
-        if (seen > 0) break;
-        continue;
-      }
-      if (c === "number") continue;
-      if (immediateLeft === null) immediateLeft = c;
-      seen++;
-      if (c === "preserve") englishNeighbors++;
-      else if (c === "bijoy") bijoyNeighbors++;
-    }
-
-    seen = 0;
-    for (let k = idx + 1; k < parts.length && seen < 3; k++) {
-      if (/[\r\n]/.test(parts[k])) break;
-      const c = classes[k];
-      if (!c) continue;
-      if (c === "neutral") {
-        if (seen > 0) break;
-        continue;
-      }
-      if (c === "number") continue;
-      if (immediateRight === null) immediateRight = c;
-      seen++;
-      if (c === "preserve") englishNeighbors++;
-      else if (c === "bijoy") bijoyNeighbors++;
-    }
-
-    if (cls === "number") {
-      if (!hasAnyStrongBijoy) return "latin";
-      if (/[$€£¥]/.test(part)) return "latin";
-      if (immediateLeft === "preserve" && immediateRight !== "bijoy") return "latin";
-      if (englishNeighbors > bijoyNeighbors) return "latin";
-      if (englishNeighbors > 0 && /[.:/%+\u2013\u2014-]/.test(part)) return "latin";
-      return "bijoy";
-    }
-
-    if (immediateLeft === "bijoy" && immediateRight === "bijoy") {
-      return "bijoy";
-    }
-    if (bijoyNeighbors > englishNeighbors && bijoyNeighbors > 0) {
-      return "bijoy";
-    }
-    return "latin";
-  });
-
-  const segments: BijoyRenderSegment[] = parts.map((part, idx) => {
-    const k = resolvedKinds[idx];
-    if (k === "ws") {
-      const prevKind = idx > 0 ? resolvedKinds[idx - 1] : "latin";
-      const nextKind = idx < parts.length - 1 ? resolvedKinds[idx + 1] : "latin";
+  const resolved = resolveBijoyTokens(bijoyText);
+  const segments: BijoyRenderSegment[] = resolved.map(({ part, action }, idx) => {
+    if (action === "ws") {
+      const prevAction = idx > 0 ? resolved[idx - 1].action : "preserve";
+      const nextAction = idx < resolved.length - 1 ? resolved[idx + 1].action : "preserve";
       return {
         text: part,
-        kind: prevKind === "bijoy" && nextKind === "bijoy" ? "bijoy" : "latin",
+        kind: prevAction === "bijoy" && nextAction === "bijoy" ? "bijoy" : "latin",
       };
     }
-    return { text: part, kind: k };
+    return { text: part, kind: action === "bijoy" ? "bijoy" : "latin" };
   });
 
   return mergeAdjacentSegments(segments);
